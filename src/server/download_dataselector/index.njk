@@ -427,9 +427,7 @@ async function getAPIdownload(year, dataSource, networkId = '', networkName = ''
                     
                     // Check if completed
                     if (statusData.status === 'Completed' && statusData.resultUrl) {
-
-                       hideLoadingIndicator();
-                        window.location.href = statusData.resultUrl;
+                        completeDownload(statusData.resultUrl);
                     } else {
                         // Continue polling after 2 seconds
                         setTimeout(pollProgress, 2000);
@@ -533,9 +531,7 @@ async function getAPIdownloadUKEAP(year) {
                     
                     // Check if completed
                     if (statusData.status === 'Completed' && statusData.resultUrl) {
-
-                       hideLoadingIndicator();
-                        window.location.href = statusData.resultUrl;
+                        completeDownload(statusData.resultUrl);
                     } else {
                         // Continue polling after 2 seconds
                         setTimeout(pollProgress, 2000);
@@ -654,32 +650,65 @@ function scrollToLoadingIndicator() {
 }
 
 // Helper functions for loading indicator
-function getProgressAnnouncement(message) {
-  const text = String(message || '').trim();
-  const match = text.match(/(\d{1,3})\s*%/);
+//
+// Screen reader announcements go ONLY through #download-loading-announcer,
+// a live region that exists on page load. The visible banner is not a live
+// region: two live regions updating together make screen readers drop one
+// of them. Progress is announced in 10% steps, because announcing every
+// 2-second poll interrupts speech before it finishes.
+const ANNOUNCE_STEP_PERCENT = 10;
+const ANNOUNCE_RESET_DELAY_MS = 100;
+const COMPLETE_ANNOUNCE_DELAY_MS = 1000;
+let lastAnnouncedBucket = 0;
 
-  if (match) {
-    const percent = Math.min(100, Math.max(0, Number(match[1])));
-    return `Download progress: ${percent} percent.`;
+function setAnnouncerText(text) {
+  const announcer = document.getElementById('download-loading-announcer');
+  if (!announcer) {
+    return;
   }
+  // Clear first so the change is always detected as new content.
+  announcer.textContent = '';
+  window.setTimeout(function () {
+    announcer.textContent = text;
+  }, ANNOUNCE_RESET_DELAY_MS);
+}
 
-  return 'Download in progress. Preparing your download.';
+function getProgressPercent(message) {
+  const match = String(message || '').match(/(\d{1,3})\s*%/);
+  return match ? Math.min(100, Math.max(0, Number(match[1]))) : null;
 }
 
 function announceDownloadProgress(message) {
-  const announcer = document.getElementById('download-loading-announcer');
-  if (announcer) {
-    announcer.textContent = getProgressAnnouncement(message);
+  const percent = getProgressPercent(message);
+
+  if (percent === null) {
+    lastAnnouncedBucket = 0;
+    setAnnouncerText('Download in progress. Preparing your download.');
+    return;
   }
+
+  const bucket = Math.floor(percent / ANNOUNCE_STEP_PERCENT) * ANNOUNCE_STEP_PERCENT;
+  if (bucket <= lastAnnouncedBucket) {
+    return;
+  }
+  lastAnnouncedBucket = bucket;
+  setAnnouncerText(`Download progress: ${percent} percent.`);
+}
+
+function completeDownload(resultUrl) {
+  hideLoadingIndicator();
+  setAnnouncerText('Download complete. Your file is downloading.');
+  // Give the screen reader time to speak before the browser handles the file.
+  window.setTimeout(function () {
+    window.location.href = resultUrl;
+  }, COMPLETE_ANNOUNCE_DELAY_MS);
 }
 
 function showLoadingIndicator(message) {
     const indicator = document.createElement('div');
     indicator.id = 'download-loading';
     indicator.className = 'govuk-notification-banner';
-  indicator.setAttribute('role', 'status');
-  indicator.setAttribute('aria-live', 'polite');
-  indicator.setAttribute('aria-atomic', 'true');
+    indicator.setAttribute('role', 'region');
     indicator.setAttribute('aria-labelledby', 'download-loading-title');
     indicator.innerHTML = `
         <div class="govuk-notification-banner__header">
