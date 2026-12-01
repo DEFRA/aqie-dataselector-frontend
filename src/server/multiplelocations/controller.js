@@ -7,6 +7,11 @@ import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
 import { postJson } from '~/src/server/common/helpers/api-client.js'
 import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-station-pollutants.js'
 import { config } from '~/src/config/config.js'
+import {
+  ApiResponseError,
+  isApiErrorBody,
+  redirectToProblemPage
+} from '~/src/server/common/helpers/api-error-message.js'
 
 import {
   HTTP_BAD_REQUEST,
@@ -153,6 +158,9 @@ async function resolveLocations(request, searchValue) {
     }
     throw error
   }
+  if (isApiErrorBody(result)) {
+    throw new ApiResponseError('OS Names API', result)
+  }
   if (result !== null) {
     request.yar.set('osnameapiresult', result)
     return result.getOSPlaces ?? []
@@ -161,23 +169,25 @@ async function resolveLocations(request, searchValue) {
   return []
 }
 
-/** Resolves the monitoring station result, falling back to an empty result. */
+/**
+ * Calls the Monitoring Station API. Failures are no longer hidden behind an
+ * empty "no stations" result. They throw, so the handler can show the user
+ * the API's error message:
+ * - a rejected call (non-2xx) is rethrown by postJson
+ * - a 200 response with an error body throws ApiResponseError
+ * - null (postJson's soft failure on localhost) throws ApiResponseError, and
+ *   the user sees the generic message
+ */
 async function resolveMonitoringResult(request, searchValue, locationMiles) {
-  try {
-    const monitoringResult = await invokeMonitoringStationAPI(
-      searchValue,
-      locationMiles
-    )
-    if (monitoringResult !== null) {
-      request.yar.set('MonitoringstResult', monitoringResult)
-      return monitoringResult
-    }
-  } catch (error) {
-    logger.warn(
-      `Monitoring Station API failed: ${error.message}, using empty results`
-    )
+  const monitoringResult = await invokeMonitoringStationAPI(
+    searchValue,
+    locationMiles
+  )
+  if (monitoringResult === null || isApiErrorBody(monitoringResult)) {
+    throw new ApiResponseError('Monitoring Station API', monitoringResult)
   }
-  return { getmonitoringstation: [] }
+  request.yar.set('MonitoringstResult', monitoringResult)
+  return monitoringResult
 }
 
 /**
@@ -191,12 +201,19 @@ async function processLocationsSearch(ctx, searchValue) {
     `[${SEARCH_CONTEXT_LOG_KEYWORD}] userLocation='${searchValue}' | locationMiles='${ctx.locationMiles}' | osNamesPathHint=/osnameplaces/userLocation='${searchValue}' | monitoringPayload=${JSON.stringify({ userLocation: searchValue, usermiles: ctx.locationMiles })}`
   )
   const locations = await resolveLocations(request, searchValue)
-  const monitoringResult = await resolveMonitoringResult(
+  // Capture the outcome rather than throwing straight away. The stations are
+  // only shown for a single match. For no matches or several, the next step
+  // (locationId) fetches them again, so a failure here mustn't replace the
+  // "not found" or "choose a location" page.
+  const monitoring = await resolveMonitoringResult(
     request,
     searchValue,
     ctx.locationMiles
+  ).then(
+    (result) => ({ result }),
+    (error) => ({ error })
   )
-  const stations = monitoringResult?.getmonitoringstation ?? []
+  const stations = monitoring.result?.getmonitoringstation ?? []
 
   clearErrors(request)
 
@@ -206,12 +223,20 @@ async function processLocationsSearch(ctx, searchValue) {
   }
 
   if (locations.length === 1) {
+    if (monitoring.error) {
+      throw monitoring.error
+    }
     request.yar.set('nooflocation', 'single')
     return stations.length === 0
       ? renderNoStationView(ctx)
       : renderMonitoringStationView(ctx, stations, buildPollutantMap(stations))
   }
 
+  if (monitoring.error) {
+    logger.warn(
+      `Monitoring Station API failed for a multiple-location search: ${monitoring.error.message}`
+    )
+  }
   request.yar.set('nooflocation', 'multiple')
   return renderMultipleLocationsView(ctx, locations, stations)
 }
@@ -278,7 +303,7 @@ const multipleLocationsController = {
       )
     } catch (error) {
       logger.error(`Handler error: ${error.message}`)
-      return h.redirect('/problem-with-service')
+      return redirectToProblemPage(request, h, error)
     }
   }
 }
