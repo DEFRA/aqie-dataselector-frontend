@@ -147,6 +147,18 @@ export const config = convict({
       format: Boolean,
       default: false,
       env: 'MAP_FORECASTS_ENABLED'
+    },
+    localAuthorityJourney: {
+      doc: 'Show the local authority journey: start and hub page wording, the local authority search option, the local authority landing page and reports page. Off unless explicitly enabled for the environment',
+      format: Boolean,
+      default: false,
+      env: 'LOCAL_AUTHORITY_JOURNEY_ENABLED'
+    },
+    localAuthorityNo2Data: {
+      doc: 'Include local authority submitted NO2 data in custom selections and downloads. Part of the local authority journey, so only enable it alongside localAuthorityJourney. Off unless explicitly enabled for the environment',
+      format: Boolean,
+      default: false,
+      env: 'LOCAL_AUTHORITY_NO2_DATA_ENABLED'
     }
   },
   aqieBackEnd: {

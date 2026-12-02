@@ -37,3 +37,39 @@ describe('featureFlags.viewGraphSummary', () => {
     expect(await loadFlag()).toBe(false)
   })
 })
+
+describe.each([
+  ['localAuthorityJourney', 'LOCAL_AUTHORITY_JOURNEY_ENABLED'],
+  ['localAuthorityNo2Data', 'LOCAL_AUTHORITY_NO2_DATA_ENABLED']
+])('featureFlags.%s', (flag, envVar) => {
+  const originalValue = process.env[envVar]
+
+  async function loadFlag() {
+    const { config } = await import('~/src/config/config.js')
+    return config.get(`featureFlags.${flag}`)
+  }
+
+  beforeEach(() => {
+    jest.resetModules()
+  })
+
+  afterEach(() => {
+    if (originalValue === undefined) {
+      delete process.env[envVar]
+    } else {
+      process.env[envVar] = originalValue
+    }
+  })
+
+  it(`is disabled when ${envVar} is not set`, async () => {
+    delete process.env[envVar]
+
+    expect(await loadFlag()).toBe(false)
+  })
+
+  it(`is enabled when ${envVar} is true`, async () => {
+    process.env[envVar] = 'true'
+
+    expect(await loadFlag()).toBe(true)
+  })
+})
