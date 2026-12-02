@@ -59,6 +59,7 @@ function getConsentCookie() {
     try {
       consentCookieObj = JSON.parse(consentCookie)
     } catch (error) {
+      console.error(error)
       return null
     }
   } else {
