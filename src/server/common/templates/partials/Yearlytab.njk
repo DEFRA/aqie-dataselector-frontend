@@ -17,7 +17,7 @@
 {% elif isLast24Hours %}
 <h2 id="airpollution-heading" class="govuk-heading-l govuk-!-margin-top-6 govuk-!-margin-bottom-2">{{ last24HoursContent.heading }}</h2>
 {% else %}
-<h2 id="airpollution-heading" class="govuk-heading-l govuk-!-margin-top-6 govuk-!-margin-bottom-2">Air pollution levels in {{selectedYear}}</h2>
+<h2 id="airpollution-heading" class="govuk-heading-l govuk-!-margin-top-6 govuk-!-margin-bottom-2">Air pollution summary: {{selectedYear}}</h2>
 {% endif %}
 
 {# The current year is still running, so its data only goes up to today.
@@ -147,7 +147,7 @@
     }
 
     function updateYear(year) {
-      document.getElementById('airpollution-heading').textContent = `Air pollution levels in ${year}`;
+      document.getElementById('airpollution-heading').textContent = `Air pollution summary: ${year}`;
 
       // The current year is still running, so its data only goes up to today.
       var durationEl = document.getElementById('duration_current');
