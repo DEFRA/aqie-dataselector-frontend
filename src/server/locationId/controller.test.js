@@ -251,7 +251,10 @@ describe('getLocationDetailsController.handler', () => {
       const result = await getLocationDetailsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith('serviceErrorMessage', null)
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
       expect(result).toBe('redirected')
     })
 
@@ -261,10 +264,13 @@ describe('getLocationDetailsController.handler', () => {
       await getLocationDetailsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith('serviceErrorMessage', null)
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
     })
 
-    it('passes on the message from a non-2xx (Boom) error response', async () => {
+    it('shows the generic problem page for a non-2xx (Boom) error response', async () => {
       axios.post.mockRejectedValueOnce(
         Object.assign(new Error('Request failed'), {
           response: {
@@ -281,13 +287,13 @@ describe('getLocationDetailsController.handler', () => {
       await getLocationDetailsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith(
+      expect(request.yar.set).not.toHaveBeenCalledWith(
         'serviceErrorMessage',
-        'Unable to calculate distances for this location'
+        expect.anything()
       )
     })
 
-    it('passes on the message from a 200 response with an error body', async () => {
+    it('shows the generic problem page for a 200 response with an error body', async () => {
       axios.post.mockResolvedValueOnce({
         data: { message: 'error', error: 'Search radius is not supported' }
       })
@@ -295,9 +301,9 @@ describe('getLocationDetailsController.handler', () => {
       await getLocationDetailsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith(
+      expect(request.yar.set).not.toHaveBeenCalledWith(
         'serviceErrorMessage',
-        'Search radius is not supported'
+        expect.anything()
       )
     })
   })

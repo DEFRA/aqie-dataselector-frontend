@@ -303,7 +303,7 @@ const multipleLocationsController = {
       )
     } catch (error) {
       logger.error(`Handler error: ${error.message}`)
-      return redirectToProblemPage(request, h, error)
+      return redirectToProblemPage(h, error)
     }
   }
 }
