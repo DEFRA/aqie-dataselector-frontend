@@ -53,7 +53,7 @@ describe('Yearlytab.njk', () => {
       const $ = render({ viewDaqiTab: false, activePeriod: 'daqi' })
 
       expect($('#airpollution-heading').text()).toContain(
-        'Air pollution levels'
+        'Air pollution summary: '
       )
     })
   })
