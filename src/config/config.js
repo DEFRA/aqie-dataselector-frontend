@@ -1,6 +1,7 @@
 import convict from 'convict'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { featureFlags } from '~/src/config/feature-flags.js'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -117,38 +118,7 @@ export const config = convict({
     default: isProduction,
     env: 'ENABLE_SECURE_CONTEXT'
   },
-  featureFlags: {
-    viewGraphSummary: {
-      doc: 'Show the view graph and pollutant summary CTA on station detail pages and serve its destination page. Off unless explicitly enabled for the environment',
-      format: Boolean,
-      default: false,
-      env: 'VIEW_GRAPH_SUMMARY_ENABLED'
-    },
-    viewDaqiTab: {
-      doc: 'Show the DAQI tab on station detail pages, make it the default view and serve its routes. Off unless explicitly enabled for the environment',
-      format: Boolean,
-      default: false,
-      env: 'VIEW_DAQI_TAB_ENABLED'
-    },
-    searchOnMap: {
-      doc: 'Show the "Search on a map" link on the hub page. Off unless explicitly enabled for the environment, and only shown when MAPS_FRONT_END_URL is also set',
-      format: Boolean,
-      default: false,
-      env: 'SEARCH_ON_MAP_ENABLED'
-    },
-    mapInDataselector: {
-      doc: 'Serve the air quality map from this service (/map and its /api routes) instead of linking to aqie-maps-frontend. Off unless explicitly enabled for the environment',
-      format: Boolean,
-      default: false,
-      env: 'MAP_IN_DATASELECTOR_ENABLED'
-    },
-    mapForecasts: {
-      doc: 'Fetch forecasts for the map from the upstream forecast API. While off, /api/forecasts returns an empty list and the map shows no forecast data',
-      format: Boolean,
-      default: false,
-      env: 'MAP_FORECASTS_ENABLED'
-    }
-  },
+  featureFlags,
   aqieBackEnd: {
     url: {
       doc: 'Base URL for the AQIE back-end service, used by the map. Defaults to the service in the current CDP environment (ENVIRONMENT); set it locally, as the map API routes fail when neither is set',
