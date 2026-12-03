@@ -207,4 +207,38 @@ describe('problemWithServiceController', () => {
       expect(result).toBe(mockH)
     })
   })
+
+  describe('API error message from the session', () => {
+    it('shows the stored API message once, then clears it', () => {
+      const store = { serviceErrorMessage: 'Monitoring data unavailable' }
+      mockRequest.yar = {
+        get: jest.fn((key) => store[key]),
+        clear: jest.fn((key) => delete store[key])
+      }
+
+      problemWithServiceController.handler(mockRequest, mockH)
+
+      expect(mockH.view).toHaveBeenCalledWith(
+        'error/index',
+        expect.objectContaining({
+          statusCode: 500,
+          apiErrorMessage: 'Monitoring data unavailable'
+        })
+      )
+      expect(mockRequest.yar.clear).toHaveBeenCalledWith('serviceErrorMessage')
+    })
+
+    it('shows only the generic page when no message is stored', () => {
+      mockRequest.yar = { get: jest.fn(() => null), clear: jest.fn() }
+
+      problemWithServiceController.handler(mockRequest, mockH)
+
+      const viewContext = mockH.view.mock.calls[0][1]
+      expect(viewContext).not.toHaveProperty('apiErrorMessage')
+      expect(viewContext.message).toBe(
+        'Sorry, there is a problem with the service'
+      )
+      expect(mockRequest.yar.clear).not.toHaveBeenCalled()
+    })
+  })
 })
