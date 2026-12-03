@@ -36,6 +36,7 @@ This service is to find air quality monitoring stations for the location provide
   - [SonarCloud](#sonarcloud)
 - [Branching strategy](#branching-strategy)
   - [Making a change](#making-a-change)
+  - [Testing a change](#testing-a-change)
   - [Releasing](#releasing)
   - [Hotfixes](#hotfixes)
 - [Licence](#licence)
@@ -437,11 +438,12 @@ release
 
 `main` is still the default branch on GitHub, so choose `development` as the base branch when you open a pull request.
 
-| Workflow                                                       | Runs for                                                 |
-| -------------------------------------------------------------- | -------------------------------------------------------- |
-| [Check Pull Request](.github/workflows/check-pull-request.yml) | Pull requests into `development` or `main`               |
-| [Build](.github/workflows/build.yml) (SonarQube)               | Pushes to `development` or `main`, and all pull requests |
-| [Publish](.github/workflows/publish.yml)                       | Pushes to `main` only. `development` is never published. |
+| Workflow                                                         | Runs for                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| [Check Pull Request](.github/workflows/check-pull-request.yml)   | Pull requests into `development` or `main`                   |
+| [Build](.github/workflows/build.yml) (SonarQube)                 | Pushes to `development` or `main`, and all pull requests     |
+| [Publish](.github/workflows/publish.yml)                         | Pushes to `main` only. Publishes the release.                |
+| [Publish Development](.github/workflows/publish-development.yml) | Pushes to `development` only. Publishes a `-dev` prerelease. |
 
 ### Making a change
 
@@ -454,6 +456,23 @@ git switch -c feature/AQD-1234-short-description
 Open a pull request into `development`. It needs 1 approval, and the same checks run on it as on a pull request into
 `main`.
 
+### Testing a change
+
+When a pull request is merged into `development`, the
+[Publish Development](.github/workflows/publish-development.yml) workflow builds the service and publishes a
+prerelease version to CDP, for example `0.303.0-dev.0`. The next merge publishes `0.303.0-dev.1`, and so on. The
+`-dev` suffix shows that a build did not come from `main`.
+
+1. Find the new `-dev` version in the CDP portal.
+2. Deploy it to `dev` for QA. Once QA have signed off in `dev`, deploy the same version to `test`.
+
+Rules:
+
+- Deploy `-dev` versions to `dev` and `test` only, never to production. Production only runs plain versions built from
+  `main`, for example `0.303.0`.
+- Never rebase, amend or force-push `development`. CDP finds the previous prerelease tag from the branch history, so
+  rewriting it can orphan a tag and make the next build fail with a `422 Reference already exists` error.
+
 ### Releasing
 
 1. Open a pull request from `development` into `main` once the work on `development` has been tested and reviewed. It
@@ -463,6 +482,9 @@ Open a pull request into `development`. It needs 1 approval, and the same checks
 3. Merging into `main` runs the Publish workflow, which publishes the release.
 4. Do not delete `development` after the merge. It is protected against deletion, which also stops the repository's
    automatic deletion of merged branches from removing it.
+5. Once the release is published, open a pull request from `main` into `development` and merge it with a **merge commit**.
+   Otherwise `development` does not contain the new release tag, and `-dev` builds keep using the version number that has
+   already been released.
 
 ### Hotfixes
 
@@ -472,7 +494,7 @@ A hotfix must not pick up unreleased work from `development`.
    `hotfix-0.246.0`.
 2. Run the [Publish Hot Fix](.github/workflows/publish-hotfix.yml) workflow on that branch.
 3. Open a pull request into `main`.
-4. Merge `main` back into `development` through a pull request, so the fix is not lost from the next release.
+4. Merge `main` back into `development` through a pull request (with a merge commit), so the fix is not lost from the next release.
 
 ## Licence
 
