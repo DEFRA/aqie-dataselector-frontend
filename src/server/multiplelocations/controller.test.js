@@ -643,34 +643,173 @@ describe('multipleLocationsController', () => {
     )
   })
 
-  it('falls back to zero stations when the monitoring API resolves to null', async () => {
-    jest
-      .spyOn(apiClient, 'postJson')
-      .mockResolvedValueOnce({ getOSPlaces: [{ name: 'London' }] }) // OS Names API
-      .mockResolvedValueOnce(null) // Monitoring Station API failed softly
-
-    const yar = mockYar({
-      fullSearchQuery: { value: 'London' },
-      locationMiles: '10',
-      hasSpecialCharacter: false,
-      searchLocation: 'London',
-      osnameapiresult: []
+  describe('Monitoring Station API errors (single location)', () => {
+    const singleLocationRequest = () => ({
+      yar: mockYar({
+        fullSearchQuery: { value: 'London' },
+        locationMiles: '10',
+        hasSpecialCharacter: false,
+        searchLocation: 'London',
+        osnameapiresult: []
+      }),
+      payload: { fullSearchQuery: 'London', locationMiles: '10' }
     })
 
+    it('shows the generic problem page when the monitoring API resolves to null', async () => {
+      jest
+        .spyOn(apiClient, 'postJson')
+        .mockResolvedValueOnce({ getOSPlaces: [{ name: 'London' }] }) // OS Names API
+        .mockResolvedValueOnce(null) // Monitoring Station API failed softly
+
+      const request = singleLocationRequest()
+      const h = mockH()
+
+      const result = await multipleLocationsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).toHaveBeenCalledWith('serviceErrorMessage', null)
+      expect(result).toBe('redirected')
+    })
+
+    it('passes on the message from a non-2xx (Boom) error response', async () => {
+      const apiError = Object.assign(new Error('Request failed'), {
+        response: {
+          status: 503,
+          data: {
+            statusCode: 503,
+            error: 'Service Unavailable',
+            message: 'Monitoring station data is temporarily unavailable'
+          }
+        }
+      })
+      axios.post
+        .mockResolvedValueOnce({ data: { getOSPlaces: [{ name: 'London' }] } })
+        .mockRejectedValueOnce(apiError)
+
+      const request = singleLocationRequest()
+      const h = mockH()
+
+      await multipleLocationsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        'Monitoring station data is temporarily unavailable'
+      )
+    })
+
+    it('passes on the message from a 200 response with an error body', async () => {
+      axios.post
+        .mockResolvedValueOnce({ data: { getOSPlaces: [{ name: 'London' }] } })
+        .mockResolvedValueOnce({
+          data: { message: 'error', error: 'Search radius is not supported' }
+        })
+
+      const request = singleLocationRequest()
+      const h = mockH()
+
+      await multipleLocationsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        'Search radius is not supported'
+      )
+    })
+
+    it('still renders the stations page for a normal success response', async () => {
+      axios.post
+        .mockResolvedValueOnce({ data: { getOSPlaces: [{ name: 'London' }] } })
+        .mockResolvedValueOnce({
+          data: {
+            message: 'success',
+            getmonitoringstation: [{ name: 'Station A', pollutants: {} }]
+          }
+        })
+
+      const request = singleLocationRequest()
+      const h = mockH()
+
+      await multipleLocationsController.handler(request, h)
+
+      expect(h.redirect).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(
+        'monitoring-station/index',
+        expect.any(Object)
+      )
+    })
+  })
+
+  it('still shows the not found view when the monitoring API fails for an unmatched query', async () => {
+    axios.post
+      .mockResolvedValueOnce({ data: { getOSPlaces: [] } })
+      .mockResolvedValueOnce({ data: { error: 'Location not recognised' } })
+
     const request = {
-      yar,
-      payload: {
-        fullSearchQuery: 'London',
-        locationMiles: '10'
-      }
+      yar: mockYar({
+        fullSearchQuery: { value: 'egertre' },
+        osnameapiresult: []
+      }),
+      payload: { fullSearchQuery: 'egertre', locationMiles: '10' }
     }
     const h = mockH()
 
     await multipleLocationsController.handler(request, h)
 
+    expect(h.redirect).not.toHaveBeenCalled()
     expect(h.view).toHaveBeenCalledWith(
-      'multiplelocations/nostation',
+      'multiplelocations/nolocation',
       expect.any(Object)
+    )
+  })
+
+  it('still shows the choose-a-location view when the monitoring API fails for several matches', async () => {
+    axios.post
+      .mockResolvedValueOnce({
+        data: { getOSPlaces: [{ name: 'London' }, { name: 'London, Ontario' }] }
+      })
+      .mockRejectedValueOnce(new Error('Network error'))
+
+    const request = {
+      yar: mockYar({
+        fullSearchQuery: { value: 'London' },
+        osnameapiresult: []
+      }),
+      payload: { fullSearchQuery: 'London', locationMiles: '10' }
+    }
+    const h = mockH()
+
+    await multipleLocationsController.handler(request, h)
+
+    expect(h.redirect).not.toHaveBeenCalled()
+    expect(h.view).toHaveBeenCalledWith(
+      'multiplelocations/index',
+      expect.any(Object)
+    )
+  })
+
+  it('passes on the message when the OS Names API returns a 200 error body', async () => {
+    // Only one mock: the OS Names error stops the search before the
+    // monitoring call, so a second queued mock would leak into later tests.
+    axios.post.mockResolvedValueOnce({
+      data: { message: 'error', error: 'Location search is unavailable' }
+    })
+
+    const request = {
+      yar: mockYar({
+        fullSearchQuery: { value: 'London' },
+        osnameapiresult: []
+      }),
+      payload: { fullSearchQuery: 'London', locationMiles: '10' }
+    }
+    const h = mockH()
+
+    await multipleLocationsController.handler(request, h)
+
+    expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+    expect(request.yar.set).toHaveBeenCalledWith(
+      'serviceErrorMessage',
+      'Location search is unavailable'
     )
   })
 })

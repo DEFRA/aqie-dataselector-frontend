@@ -26,7 +26,7 @@ export const english = {
       i: 'check air quality',
       j: 'to look up:',
       k: 'To get air pollution data, you can:',
-      l: 'Search on a map'
+      l: 'search on a map'
     },
     links: {
       a: 'Check air quality',
