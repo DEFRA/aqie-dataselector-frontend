@@ -33,6 +33,7 @@ jest.mock('~/src/config/config.js', () => ({
     })
   }
 }))
+
 describe('homeController', () => {
   let mockRequest
   let mockH
