@@ -190,7 +190,7 @@ describe('homeController', () => {
         e: 'Air quality alerts'
       },
       showWarning: false,
-      warningText: ""
+      warningText: ''
     })
   })
 
@@ -329,7 +329,7 @@ describe('homeController', () => {
         e: 'Air quality alerts'
       })
       expect(viewCall).toHaveProperty('showWarning', false)
-      expect(viewCall).toHaveProperty('warningText', '')  
+      expect(viewCall).toHaveProperty('warningText', '')
     })
 
     it('should use correct template path', () => {
