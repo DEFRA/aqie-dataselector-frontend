@@ -6,7 +6,7 @@ const healtheff = 'Health effects'
 export const english = {
   home: {
     pageTitle: SERVICE_NAME,
-    heading: 'This is a private beta',
+    heading: SERVICE_NAME,
     subheading: ' Related content',
     buttonText: 'Start now',
     texts: {
