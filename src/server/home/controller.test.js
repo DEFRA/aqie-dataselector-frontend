@@ -1,4 +1,5 @@
 import { homeController } from './controller.js'
+import { config } from '~/src/config/config.js'
 import { english } from '~/src/server/data/en/homecontent.js'
 
 // Mock english import to match controller usage
@@ -6,8 +7,11 @@ jest.mock('~/src/server/data/en/homecontent.js', () => ({
   english: {
     home: {
       pageTitle: 'Test Home Page',
-      heading: 'Test Heading',
-      texts: ['Test text 1', 'Test text 2'],
+      texts: {
+        a: 'Test text 1',
+        b: 'search by town or postcode',
+        bLocalAuthority: 'search by town, postcode or local authority'
+      },
       buttonText: 'Test Button',
       subheading: 'Test Subheading',
       links: {
@@ -68,6 +72,30 @@ describe('homeController', () => {
       links: english.home.links
     })
     expect(result).toBe('home-view-response')
+  })
+
+  describe('local authority wording', () => {
+    afterEach(() => {
+      config.set('featureFlags.localAuthorityJourney', false)
+    })
+
+    it('should keep the town or postcode wording when the flag is off', () => {
+      config.set('featureFlags.localAuthorityJourney', false)
+      homeController.handler(mockRequest, mockH)
+
+      expect(mockH.view.mock.calls[0][1].text.b).toBe(
+        'search by town or postcode'
+      )
+    })
+
+    it('should include local authority wording when the flag is on', () => {
+      config.set('featureFlags.localAuthorityJourney', true)
+      homeController.handler(mockRequest, mockH)
+
+      expect(mockH.view.mock.calls[0][1].text.b).toBe(
+        'search by town, postcode or local authority'
+      )
+    })
   })
 
   it('should set session variables in correct order', () => {
@@ -160,7 +188,7 @@ describe('homeController', () => {
 
     expect(mockH.view).toHaveBeenCalledWith('home/index', {
       pageTitle: 'Test Home Page',
-      text: ['Test text 1', 'Test text 2'],
+      text: english.home.texts,
       buttontxt: 'Test Button',
       subheading: 'Test Subheading',
       links: {
@@ -297,7 +325,7 @@ describe('homeController', () => {
 
       expect(viewCall).toHaveProperty('pageTitle', 'Test Home Page')
       expect(viewCall).not.toHaveProperty('heading')
-      expect(viewCall).toHaveProperty('text', ['Test text 1', 'Test text 2'])
+      expect(viewCall).toHaveProperty('text', english.home.texts)
       expect(viewCall).toHaveProperty('buttontxt', 'Test Button')
       expect(viewCall).toHaveProperty('subheading', 'Test Subheading')
       expect(viewCall).toHaveProperty('links', {

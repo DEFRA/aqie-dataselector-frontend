@@ -12,6 +12,7 @@ export const english = {
     texts: {
       a: 'Use this service to view and download air pollution data from monitoring networks across the UK.',
       b: 'search by town or postcode',
+      bLocalAuthority: 'search by town, postcode or local authority',
       c: 'create a custom dataset',
       d: 'This service uses data from the Automatic Urban and Rural Network (AURN).',
       e: 'This service shows you data for:',
