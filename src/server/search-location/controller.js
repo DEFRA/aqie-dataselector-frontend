@@ -1,4 +1,6 @@
 import { english } from '~/src/server/data/en/homecontent.js'
+import { config } from '~/src/config/config.js'
+import { renderLocalAuthoritySearchView } from '~/src/server/search-location/local-authority-search.js'
 
 const searchLocationController = {
   handler: (request, h) => {
@@ -9,6 +11,13 @@ const searchLocationController = {
       request.yar.set('fullSearchQuery', '')
     }
     const fullSearchQuery = request?.yar?.get('fullSearchQuery')
+
+    if (config.get('featureFlags.localAuthorityJourney')) {
+      return renderLocalAuthoritySearchView(h, {
+        fullSearchQuery,
+        hrefq: '/hubpage'
+      })
+    }
 
     return h.view('search-location/index', {
       pageTitle: english.searchLocation.pageTitle,

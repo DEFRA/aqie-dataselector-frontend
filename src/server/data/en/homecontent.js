@@ -74,6 +74,23 @@ export const english = {
       text7: '50 miles'
     },
     button: 'Continue',
+    // Used while featureFlags.localAuthorityJourney is on
+    localAuthorityParams: {
+      heading: 'Search by town, postcode or local authority',
+      legend: 'Select one option',
+      townOrPostcode: 'Town or postcode',
+      townOrPostcodeHint:
+        'For locations in Northern Ireland, you can only search by postcode.',
+      townOrPostcodeLabel: 'Enter a town or postcode',
+      localAuthority: 'Local authority',
+      localAuthorityLabel: 'Enter a local authority',
+      localAuthorityPlaceholder: 'Select a local authority',
+      localAuthorityUnavailable:
+        'Local authorities are not currently available. Search by town or postcode, or try again later.',
+      skipToMap: 'Skip to map',
+      findLocalAuthority: 'Find your local authority (local council)',
+      findLocalAuthorityUrl: 'https://www.gov.uk/find-local-council'
+    },
     errorText: {
       radios: {
         title: problemtitle,

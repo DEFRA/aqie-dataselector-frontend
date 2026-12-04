@@ -1,0 +1,118 @@
+{% extends 'layouts/page.njk' %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/select/macro.njk" import govukSelect %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% block content %}
+{% set townChecked = searchType == 'town-or-postcode' or fullSearchQuery.value or errorMessage.message %}
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds-from-desktop">
+
+    {% if errors.list %}
+    <div class="govuk-error-summary" data-module="govuk-error-summary">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">
+          There is a problem
+        </h2>
+        <div class="govuk-error-summary__body">
+          <ul class="govuk-list govuk-error-summary__list">
+            <li>
+              <a href="#search-input">{{ errorMessage.message.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <h1 class="govuk-heading-l govuk-!-margin-bottom-4">{{ params.heading }}</h1>
+
+    <form action="/multiplelocations" method="post" novalidate>
+      <input type="hidden" name="locationMiles" value="50">
+
+      {% set townHtml %}
+        {{ govukInput({
+          id: "search-input",
+          name: "fullSearchQuery",
+          value: fullSearchQuery.value,
+          label: {
+            text: params.townOrPostcodeLabel,
+            classes: "govuk-visually-hidden"
+          },
+          errorMessage: errorMessage.message if errorMessage.message
+        }) }}
+      {% endset %}
+
+      {% set localAuthorityHtml %}
+        {% if laqmUnavailable %}
+          <div class="govuk-warning-text">
+            <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+            <strong class="govuk-warning-text__text">
+              <span class="govuk-visually-hidden">Warning</span>
+              {{ params.localAuthorityUnavailable }}
+            </strong>
+          </div>
+        {% else %}
+          {# Without JavaScript this stays a plain select; application.js upgrades it to an autocomplete #}
+          {% set localAuthorityItems = [{ value: "", text: params.localAuthorityPlaceholder }] %}
+          {% for name in localAuthorityNames %}
+            {% set localAuthorityItems = (localAuthorityItems.push({ value: name, text: name }), localAuthorityItems) %}
+          {% endfor %}
+          {{ govukSelect({
+            id: "local-authority",
+            name: "localAuthority",
+            label: {
+              text: params.localAuthorityLabel,
+              classes: "govuk-visually-hidden"
+            },
+            items: localAuthorityItems,
+            attributes: { "data-module": "local-authority-autocomplete" }
+          }) }}
+        {% endif %}
+      {% endset %}
+
+      {{ govukRadios({
+        name: "searchType",
+        fieldset: {
+          legend: {
+            text: params.legend,
+            classes: "govuk-hint"
+          }
+        },
+        items: [
+          {
+            value: "town-or-postcode",
+            text: params.townOrPostcode,
+            hint: { text: params.townOrPostcodeHint },
+            checked: townChecked,
+            conditional: { html: townHtml }
+          },
+          {
+            value: "local-authority",
+            text: params.localAuthority,
+            checked: searchType == 'local-authority',
+            conditional: { html: localAuthorityHtml }
+          }
+        ]
+      }) }}
+
+      {# The map needs JavaScript, so aq-js-only hides this link without it #}
+      {% if mapUrl %}
+        <p class="govuk-body aq-js-only">
+          <a class="govuk-link" href="{{ mapUrl }}">{{ params.skipToMap }}</a>
+        </p>
+      {% endif %}
+
+      {{ govukButton({
+        text: button
+      }) }}
+
+      <p class="govuk-body">
+        <a class="govuk-link" href="{{ params.findLocalAuthorityUrl }}">{{ params.findLocalAuthority }}</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+import { english } from '~/src/server/data/en/homecontent.js'
+import {
+  invokeLocalAuthority,
+  getLocalAuthorityNames,
+  findLocalAuthority
+} from '~/src/server/common/helpers/local-authorities.js'
+import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
+
+const SEARCH_LOCATION_URL = '/search-location'
+const LOCAL_AUTHORITY_PAGE_URL = '/local-authority'
+
+// Values of the "Select one option" radios
+const SEARCH_TYPE_TOWN_OR_POSTCODE = 'town-or-postcode'
+const SEARCH_TYPE_LOCAL_AUTHORITY = 'local-authority'
+
+/**
+ * Renders the search page with the town/postcode and local authority options,
+ * used while featureFlags.localAuthorityJourney is on.
+ */
+async function renderLocalAuthoritySearchView(
+  h,
+  { fullSearchQuery, hrefq, errors, errorMessage }
+) {
+  const laResult = await invokeLocalAuthority()
+  const { localAuthorityParams } = english.searchLocation
+
+  return h.view('search-location/local-authority', {
+    pageTitle: localAuthorityParams.heading,
+    heading: english.searchLocation.heading,
+    page: english.searchLocation.page,
+    serviceName: english.searchLocation.serviceName,
+    params: localAuthorityParams,
+    button: english.searchLocation.button,
+    displayBacklink: true,
+    fullSearchQuery,
+    hrefq,
+    errors,
+    errorMessage,
+    localAuthorityNames: getLocalAuthorityNames(laResult),
+    laqmUnavailable: Boolean(laResult?._meta?.unavailable),
+    mapUrl: getMapUrlIfEnabled()
+  })
+}
+
+/**
+ * Takes the user to the chosen local authority's page. Validation of a missing
+ * or unknown local authority is not part of this journey yet, so for now the
+ * user is sent back to the search page.
+ */
+async function handleLocalAuthoritySearch(request, h) {
+  const laResult = await invokeLocalAuthority()
+  const localAuthority = findLocalAuthority(
+    laResult,
+    request.payload?.localAuthority
+  )
+  const localAuthorityId = localAuthority?.['LA ID']
+
+  if (!localAuthorityId) {
+    return h.redirect(SEARCH_LOCATION_URL)
+  }
+
+  return h.redirect(
+    `${LOCAL_AUTHORITY_PAGE_URL}/${encodeURIComponent(localAuthorityId)}`
+  )
+}
+
+export {
+  SEARCH_TYPE_TOWN_OR_POSTCODE,
+  SEARCH_TYPE_LOCAL_AUTHORITY,
+  renderLocalAuthoritySearchView,
+  handleLocalAuthoritySearch
+}
