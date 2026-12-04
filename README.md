@@ -34,6 +34,10 @@ This service is to find air quality monitoring stations for the location provide
   - [Docker Compose](#docker-compose)
   - [Dependabot](#dependabot)
   - [SonarCloud](#sonarcloud)
+- [Branching strategy](#branching-strategy)
+  - [Making a change](#making-a-change)
+  - [Releasing](#releasing)
+  - [Hotfixes](#hotfixes)
 - [Licence](#licence)
   - [About the licence](#about-the-licence)
 
@@ -404,9 +408,71 @@ docker compose up --build -d
 We have added an example dependabot configuration file to the repository. You can enable it by renaming
 the [.github/example.dependabot.yml](.github/example.dependabot.yml) to `.github/dependabot.yml`
 
+Add `target-branch: development` to each entry under `updates`, so that dependency pull requests follow the
+[branching strategy](#branching-strategy).
+
 ### SonarCloud
 
 Instructions for setting up SonarCloud can be found in [sonar-project.properties](./sonar-project.properties).
+
+## Branching strategy
+
+We are trialling a long-lived `development` branch alongside `main`. The trial runs for the current sprint, and its
+effectiveness will be reviewed at the retro and in future ways of working (WoW) sessions.
+
+```text
+feature branch
+      ↓  pull request
+development
+      ↓  pull request, once tested and reviewed
+main
+      ↓  merge publishes the release
+release
+```
+
+- `development` is the integration branch. Finished features are merged here first, so that they can be tested together.
+- `main` only contains tested and approved code. Every merge into `main` publishes a release, so only `development` and
+  hotfix branches are merged into it.
+- Feature branches are short-lived. Branch from `development` and merge back into `development`.
+
+`main` is still the default branch on GitHub, so choose `development` as the base branch when you open a pull request.
+
+| Workflow                                                       | Runs for                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| [Check Pull Request](.github/workflows/check-pull-request.yml) | Pull requests into `development` or `main`               |
+| [Build](.github/workflows/build.yml) (SonarQube)               | Pushes to `development` or `main`, and all pull requests |
+| [Publish](.github/workflows/publish.yml)                       | Pushes to `main` only. `development` is never published. |
+
+### Making a change
+
+```bash
+git switch development
+git pull
+git switch -c feature/AQD-1234-short-description
+```
+
+Open a pull request into `development`. It needs 1 approval, and the same checks run on it as on a pull request into
+`main`.
+
+### Releasing
+
+1. Open a pull request from `development` into `main` once the work on `development` has been tested and reviewed. It
+   needs 2 approvals.
+2. Merge it with a **merge commit**. Do not squash or rebase it: that puts copies of the commits on `main`, so
+   `development` and `main` diverge and the next release pull request shows changes that have already been released.
+3. Merging into `main` runs the Publish workflow, which publishes the release.
+4. Do not delete `development` after the merge. It is protected against deletion, which also stops the repository's
+   automatic deletion of merged branches from removing it.
+
+### Hotfixes
+
+A hotfix must not pick up unreleased work from `development`.
+
+1. Branch from the release tag that needs the fix, and name the branch `hotfix-<version>`, for example
+   `hotfix-0.246.0`.
+2. Run the [Publish Hot Fix](.github/workflows/publish-hotfix.yml) workflow on that branch.
+3. Open a pull request into `main`.
+4. Merge `main` back into `development` through a pull request, so the fix is not lost from the next release.
 
 ## Licence
 
