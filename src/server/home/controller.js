@@ -6,6 +6,7 @@
 
 // import { englishNew } from '~/src/server/data/en/content_aurn.js'
 import { english } from '~/src/server/data/en/homecontent.js'
+import { config } from '~/src/config/config.js'
 
 export const homeController = {
   handler(request, h) {
@@ -29,7 +30,9 @@ export const homeController = {
       text: home.texts,
       buttontxt: home.buttonText,
       subheading: home.subheading,
-      links: home.links
+      links: home.links,
+      showWarning: config.get('featureFlags.showWarning'),
+      warningText: config.get('featureFlags.warningText')
     })
   }
 }

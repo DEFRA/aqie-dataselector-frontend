@@ -4,8 +4,16 @@
 
  <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">
-
+   
     <h1 class="govuk-heading-xl">{{pageTitle}}</h1>
+    {% if showWarning and warningText %}
+      {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+      {{ govukWarningText({
+       text: warningText,
+        iconFallbackText: "Warning"
+      }) }}
+    {% endif %}
     </div>
     </div>
 
@@ -20,7 +28,7 @@
       <li>{{text.c}}</li>
       
     </ul> 
-
+   
 
   {% from "govuk/components/button/macro.njk" import govukButton %}
             {{ 
