@@ -43,7 +43,7 @@ export const featureFlags = {
     default: false,
     env: 'LOCAL_AUTHORITY_NO2_DATA_ENABLED'
   },
-  showWarning:{
+  showWarning: {
     doc: 'Show warning messages on the hub page. Off unless explicitly enabled for the environment',
     format: Boolean,
     default: false,
