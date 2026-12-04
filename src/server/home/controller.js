@@ -25,7 +25,6 @@ export const homeController = {
     request.yar.set('mapReturnSiteId', null)
     return h.view('home/index', {
       pageTitle: home.pageTitle,
-      heading: home.heading,
       text: home.texts,
       buttontxt: home.buttonText,
       subheading: home.subheading,
