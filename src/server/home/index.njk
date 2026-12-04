@@ -1,5 +1,8 @@
 {% extends 'layouts/page.njk' %}
 
+{# Start page: browser title is just the service name, without the " | ..." suffix #}
+{% block pageTitle %}{{ pageTitle }} - GOV.UK{% endblock %}
+
 {% block content %}
 
  <div class="govuk-grid-row">
