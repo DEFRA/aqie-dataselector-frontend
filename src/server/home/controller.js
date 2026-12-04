@@ -5,6 +5,7 @@
  */
 
 // import { englishNew } from '~/src/server/data/en/content_aurn.js'
+import { config } from '~/src/config/config.js'
 import { english } from '~/src/server/data/en/homecontent.js'
 
 export const homeController = {
@@ -26,7 +27,12 @@ export const homeController = {
     return h.view('home/index', {
       pageTitle: home.pageTitle,
       heading: home.heading,
-      text: home.texts,
+      text: {
+        ...home.texts,
+        b: config.get('featureFlags.localAuthorityJourney')
+          ? home.texts.bLocalAuthority
+          : home.texts.b
+      },
       buttontxt: home.buttonText,
       subheading: home.subheading,
       links: home.links
