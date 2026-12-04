@@ -167,7 +167,8 @@ export const english = {
       a: 'Change search area',
       b: 'Monitoring station',
       c: 'Site type',
-      d: 'Pollutants'
+      d: 'Pollutants',
+      e:'Pollutants'
     }
   },
   stationdetails: {
