@@ -1,6 +1,5 @@
 import { homeController } from './controller.js'
 import { english } from '~/src/server/data/en/homecontent.js'
-import { config } from '~/src/config/config.js'
 
 // Mock english import to match controller usage
 jest.mock('~/src/server/data/en/homecontent.js', () => ({
