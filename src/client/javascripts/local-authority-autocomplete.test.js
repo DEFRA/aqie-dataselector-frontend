@@ -128,6 +128,7 @@ describe('local authority autocomplete', () => {
 
       expect(document.querySelector('select')).toBeNull()
       const input = document.querySelector('input')
+      expect(input.closest('.govuk-body')).not.toBeNull()
       expect(input.id).toBe('local-authority')
       expect(input.name).toBe('localAuthority')
       expect(accessibleAutocomplete).toHaveBeenCalledWith(

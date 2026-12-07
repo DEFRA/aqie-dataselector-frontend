@@ -97,6 +97,7 @@ function enhanceLocalAuthoritySelect(select) {
     .map((option) => option.value)
     .filter(Boolean)
   const container = document.createElement('div')
+  container.className = 'govuk-body'
   const { id, name, value } = select
   select.replaceWith(container)
 
