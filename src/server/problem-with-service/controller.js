@@ -1,7 +1,6 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { STATUS_CODE_LIMITS } from '~/src/server/common/constants/magic-numbers.js'
-import { SERVICE_ERROR_MESSAGE_KEY } from '~/src/server/common/helpers/api-error-message.js'
 
 const content = english.errorpages
 
@@ -34,28 +33,17 @@ function parseStatusCode(input) {
   return statusCodes.internalServerError
 }
 
-/** Reads the API error message saved before the redirect, then clears it so it shows only once. */
-function takeServiceErrorMessage(request) {
-  const message = request.yar?.get(SERVICE_ERROR_MESSAGE_KEY)
-  if (message) {
-    request.yar.clear(SERVICE_ERROR_MESSAGE_KEY)
-  }
-  return typeof message === 'string' && message ? message : null
-}
-
 export const problemWithServiceController = {
   handler: (request, h) => {
     const statusCode = parseStatusCode(request.query?.statusCode)
     const message = statusCodeMessage(statusCode)
-    const apiErrorMessage = takeServiceErrorMessage(request)
 
     return h
       .view('error/index', {
         pageTitle: message,
         statusCode,
         message,
-        content,
-        ...(apiErrorMessage && { apiErrorMessage })
+        content
       })
       .code(statusCode)
   }

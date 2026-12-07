@@ -1,25 +1,29 @@
+import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
+
 /**
- * Turns error responses from the backend APIs into a message the user can see.
+ * Error handling for backend API failures.
  *
- * The backends report failures in one of two shapes, and we accept both:
+ * Users only ever see the generic "problem with the service" page. The
+ * backend's own error message is written to the server log for diagnosis and
+ * is never shown in the browser, in line with OWASP guidance on error handling
+ * (no raw or internal error details shown to users).
+ *
+ * The backends report failures in one of two shapes, and we detect both:
  * - a non-2xx response with a Hapi Boom body, e.g.
  *   `{ statusCode: 500, error: 'Internal Server Error', message: '...' }`
  *   (axios rejects, and the body is on `error.response.data`)
  * - a 200 response whose body carries the failure, e.g.
  *   `{ message: 'error', error: '...' }`
- *
- * The message is stored in the session rather than the URL, so users can't
- * edit it and it doesn't end up in browser history or access logs.
- * The problem-with-service page reads it once and then clears it.
  */
 
-export const SERVICE_ERROR_MESSAGE_KEY = 'serviceErrorMessage'
 export const PROBLEM_WITH_SERVICE_URL = '/problem-with-service'
+
+const logger = createLogger()
 
 const MAX_MESSAGE_LENGTH = 300
 const MIN_ERROR_STATUS = 400
 
-// Values that say "it failed" but not why. They aren't worth showing.
+// Values that say "it failed" but not why. They aren't worth logging.
 const PLACEHOLDER_MESSAGES = new Set([
   'error',
   'failed',
@@ -28,21 +32,23 @@ const PLACEHOLDER_MESSAGES = new Set([
   'ok'
 ])
 
-function toDisplayableMessage(value) {
+function toLoggableMessage(value) {
   if (typeof value !== 'string') {
     return null
   }
-  const text = value.trim()
+  // Collapse whitespace and newlines so an API message can't forge extra log lines.
+  const text = value.replace(/\s+/g, ' ').trim()
   if (
     !text ||
-    text.length > MAX_MESSAGE_LENGTH ||
     PLACEHOLDER_MESSAGES.has(text.toLowerCase()) ||
     // Gateway and proxy errors can come back as HTML pages.
     /<[a-z!/]/i.test(text)
   ) {
     return null
   }
-  return text
+  return text.length > MAX_MESSAGE_LENGTH
+    ? `${text.slice(0, MAX_MESSAGE_LENGTH)}…`
+    : text
 }
 
 /**
@@ -68,8 +74,6 @@ export class ApiResponseError extends Error {
  * @returns {Record<string, unknown> | null}
  */
 function getBody(source) {
-  // For an Error, only look at the API's response body. The Error's own
-  // message is internal (e.g. "socket hang up") and mustn't reach users.
   const body = source instanceof Error ? source.response?.data : source
   return body && typeof body === 'object' ? body : null
 }
@@ -97,10 +101,10 @@ export function isApiErrorBody(body) {
 }
 
 /**
- * Gets the most specific user-facing message from an API error or body.
+ * Gets the backend's error message from an API error or body, for logging.
+ * It is never shown to users.
  * @param {unknown} source an axios error, or a response body
- * @returns {string | null} null when there's no usable message, in which
- *   case the generic text is shown
+ * @returns {string | null}
  */
 export function getApiErrorMessage(source) {
   const body = getBody(source)
@@ -114,7 +118,7 @@ export function getApiErrorMessage(source) {
     body.error
   ]
   for (const candidate of candidates) {
-    const message = toDisplayableMessage(candidate)
+    const message = toLoggableMessage(candidate)
     if (message) {
       return message
     }
@@ -123,12 +127,16 @@ export function getApiErrorMessage(source) {
 }
 
 /**
- * Saves the API's error message (if any) and redirects to the problem page.
- * @param {object} request Hapi request (with yar)
+ * Logs the API failure (status and backend message) and sends the user to
+ * the generic problem page. No error detail is passed to the browser.
  * @param {object} h Hapi toolkit
  * @param {unknown} source an axios error, or an error response body
  */
-export function redirectToProblemPage(request, h, source) {
-  request.yar?.set(SERVICE_ERROR_MESSAGE_KEY, getApiErrorMessage(source))
+export function redirectToProblemPage(h, source) {
+  const status = source?.response?.status ?? getBody(source)?.statusCode
+  const apiMessage = getApiErrorMessage(source)
+  logger.error(
+    `API error -> problem page | status=${status ?? 'n/a'} | apiMessage=${apiMessage ?? 'none'}`
+  )
   return h.redirect(PROBLEM_WITH_SERVICE_URL)
 }

@@ -5,6 +5,16 @@ import {
   redirectToProblemPage
 } from '~/src/server/common/helpers/api-error-message.js'
 
+import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
+
+// The helper creates its logger when it loads, so the mock logger is built
+// inside the factory and shared through createLogger().
+jest.mock('~/src/server/common/helpers/logging/logger.js', () => {
+  const logger = { error: jest.fn(), warn: jest.fn(), info: jest.fn() }
+  return { createLogger: () => logger }
+})
+const mockLogger = createLogger()
+
 const axiosError = (status, data) =>
   Object.assign(new Error('Request failed'), { response: { status, data } })
 
@@ -47,10 +57,20 @@ describe('getApiErrorMessage', () => {
     ['a placeholder message', { message: 'error' }],
     ['an HTML gateway page', axiosError(502, '<html>Bad gateway</html>')],
     ['an HTML string in a field', { message: '<html><body>502</body></html>' }],
-    ['an over-long message', { message: 'x'.repeat(301) }],
     ['a blank message', { message: '   ' }]
-  ])('returns null for %s, so the generic text is shown', (_label, source) => {
+  ])('returns null for %s', (_label, source) => {
     expect(getApiErrorMessage(source)).toBeNull()
+  })
+
+  it('shortens an over-long message for the log', () => {
+    const message = getApiErrorMessage({ message: 'x'.repeat(400) })
+    expect(message).toBe(`${'x'.repeat(300)}…`)
+  })
+
+  it('collapses newlines so a message cannot forge extra log lines', () => {
+    expect(
+      getApiErrorMessage({ message: 'Failed\nINFO fake log line\r\nmore' })
+    ).toBe('Failed INFO fake log line more')
   })
 })
 
@@ -76,19 +96,37 @@ describe('isApiErrorBody', () => {
 })
 
 describe('redirectToProblemPage', () => {
-  it('stores the message in the session and redirects', () => {
-    const request = { yar: { set: jest.fn() } }
+  beforeEach(() => mockLogger.error.mockClear())
+
+  it('logs the API status and message, then redirects to the generic page', () => {
     const h = { redirect: jest.fn().mockReturnValue('redirected') }
 
-    const result = redirectToProblemPage(request, h, {
-      error: 'Specific failure'
-    })
+    const result = redirectToProblemPage(
+      h,
+      axiosError(503, { statusCode: 503, message: 'Specific failure' })
+    )
 
-    expect(request.yar.set).toHaveBeenCalledWith(
-      'serviceErrorMessage',
-      'Specific failure'
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'API error -> problem page | status=503 | apiMessage=Specific failure'
     )
     expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
     expect(result).toBe('redirected')
+  })
+
+  it('passes nothing about the error to the browser', () => {
+    const h = { redirect: jest.fn() }
+
+    redirectToProblemPage(h, { error: 'Specific failure' })
+
+    // Only the bare URL. No query string, so nothing can reach the page.
+    expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+  })
+
+  it('logs "none" when the API gave no message', () => {
+    redirectToProblemPage({ redirect: jest.fn() }, new Error('socket hang up'))
+
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'API error -> problem page | status=n/a | apiMessage=none'
+    )
   })
 })
