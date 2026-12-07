@@ -52,7 +52,7 @@ const getLocationDetailsController = {
       )
     } catch (error) {
       logger.error(`Monitoring Station API failed: ${error.message}`)
-      return redirectToProblemPage(request, h, error)
+      return redirectToProblemPage(h, error)
     }
 
     request.yar.set('MonitoringstResult', monitoringResult)

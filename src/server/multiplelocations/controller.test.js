@@ -667,11 +667,14 @@ describe('multipleLocationsController', () => {
       const result = await multipleLocationsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith('serviceErrorMessage', null)
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
       expect(result).toBe('redirected')
     })
 
-    it('passes on the message from a non-2xx (Boom) error response', async () => {
+    it('shows the generic problem page for a non-2xx (Boom) error response', async () => {
       const apiError = Object.assign(new Error('Request failed'), {
         response: {
           status: 503,
@@ -692,13 +695,13 @@ describe('multipleLocationsController', () => {
       await multipleLocationsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith(
+      expect(request.yar.set).not.toHaveBeenCalledWith(
         'serviceErrorMessage',
-        'Monitoring station data is temporarily unavailable'
+        expect.anything()
       )
     })
 
-    it('passes on the message from a 200 response with an error body', async () => {
+    it('shows the generic problem page for a 200 response with an error body', async () => {
       axios.post
         .mockResolvedValueOnce({ data: { getOSPlaces: [{ name: 'London' }] } })
         .mockResolvedValueOnce({
@@ -711,9 +714,9 @@ describe('multipleLocationsController', () => {
       await multipleLocationsController.handler(request, h)
 
       expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-      expect(request.yar.set).toHaveBeenCalledWith(
+      expect(request.yar.set).not.toHaveBeenCalledWith(
         'serviceErrorMessage',
-        'Search radius is not supported'
+        expect.anything()
       )
     })
 
@@ -788,7 +791,7 @@ describe('multipleLocationsController', () => {
     )
   })
 
-  it('passes on the message when the OS Names API returns a 200 error body', async () => {
+  it('shows the generic problem page when the OS Names API returns a 200 error body', async () => {
     // Only one mock: the OS Names error stops the search before the
     // monitoring call, so a second queued mock would leak into later tests.
     axios.post.mockResolvedValueOnce({
@@ -807,9 +810,9 @@ describe('multipleLocationsController', () => {
     await multipleLocationsController.handler(request, h)
 
     expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
-    expect(request.yar.set).toHaveBeenCalledWith(
+    expect(request.yar.set).not.toHaveBeenCalledWith(
       'serviceErrorMessage',
-      'Location search is unavailable'
+      expect.anything()
     )
   })
 })

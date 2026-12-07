@@ -7,7 +7,6 @@ jest.mock('~/src/server/data/en/homecontent.js', () => ({
   english: {
     home: {
       pageTitle: 'Test Home Page',
-      heading: 'Test Heading',
       texts: {
         a: 'Test text 1',
         b: 'search by town or postcode',
@@ -67,7 +66,6 @@ describe('homeController', () => {
 
     expect(mockH.view).toHaveBeenCalledWith('home/index', {
       pageTitle: english.home.pageTitle,
-      heading: english.home.heading,
       text: english.home.texts,
       buttontxt: english.home.buttonText,
       subheading: english.home.subheading,
@@ -178,7 +176,6 @@ describe('homeController', () => {
 
     expect(mockH.view).toHaveBeenCalledWith('home/index', {
       pageTitle: expect.any(String),
-      heading: expect.any(String),
       text: expect.any(Object),
       buttontxt: expect.any(String),
       subheading: expect.any(String),
@@ -191,7 +188,6 @@ describe('homeController', () => {
 
     expect(mockH.view).toHaveBeenCalledWith('home/index', {
       pageTitle: 'Test Home Page',
-      heading: 'Test Heading',
       text: english.home.texts,
       buttontxt: 'Test Button',
       subheading: 'Test Subheading',
@@ -328,7 +324,7 @@ describe('homeController', () => {
       const viewCall = mockH.view.mock.calls[0][1]
 
       expect(viewCall).toHaveProperty('pageTitle', 'Test Home Page')
-      expect(viewCall).toHaveProperty('heading', 'Test Heading')
+      expect(viewCall).not.toHaveProperty('heading')
       expect(viewCall).toHaveProperty('text', english.home.texts)
       expect(viewCall).toHaveProperty('buttontxt', 'Test Button')
       expect(viewCall).toHaveProperty('subheading', 'Test Subheading')
