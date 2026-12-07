@@ -6,7 +6,6 @@
 
 // import { englishNew } from '~/src/server/data/en/content_aurn.js'
 import { english } from '~/src/server/data/en/homecontent.js'
-import { config } from '~/src/config/config.js'
 
 export const homeController = {
   handler(request, h) {
