@@ -2,6 +2,9 @@ const SERVICE_NAME = 'Get air pollution data'
 const problemtitle = 'There is a problem'
 const trytitle = 'Try again later.'
 const healtheff = 'Health effects'
+const enterTownOrPostcode = 'Enter a town or postcode'
+const northernIrelandHint =
+  'For locations in Northern Ireland, you can only search by postcode.'
 
 export const english = {
   home: {
@@ -65,9 +68,8 @@ export const english = {
 
     searchParams: {
       text1: 'Find monitoring stations by location',
-      text2:
-        'For locations in Northern Ireland, you can only search by postcode.',
-      text3: 'Enter a town or postcode',
+      text2: northernIrelandHint,
+      text3: enterTownOrPostcode,
       text4: 'Approximate search area',
       text5: '5 miles',
       text6: '25 miles',
@@ -79,9 +81,8 @@ export const english = {
       heading: 'Search by town, postcode or local authority',
       legend: 'Select one option',
       townOrPostcode: 'Town or postcode',
-      townOrPostcodeHint:
-        'For locations in Northern Ireland, you can only search by postcode.',
-      townOrPostcodeLabel: 'Enter a town or postcode',
+      townOrPostcodeHint: northernIrelandHint,
+      townOrPostcodeLabel: enterTownOrPostcode,
       localAuthority: 'Local authority',
       localAuthorityLabel: 'Enter a local authority',
       localAuthorityPlaceholder: 'Select a local authority',
@@ -102,7 +103,7 @@ export const english = {
         fields: {
           title: problemtitle,
 
-          text: 'Enter a town or postcode'
+          text: enterTownOrPostcode
         }
       },
       ni: {

@@ -67,7 +67,9 @@ function mountLocalAuthorityAutocomplete({
       if (confirmed) {
         setTimeout(() => {
           const menu = getMenu(container)
-          if (menu) menu.style.display = 'none'
+          if (menu) {
+            menu.style.display = 'none'
+          }
         }, MENU_CLOSE_DELAY_MS)
       }
     }
@@ -75,7 +77,9 @@ function mountLocalAuthorityAutocomplete({
 
   container.querySelector(`#${id}`)?.addEventListener('input', () => {
     const menu = getMenu(container)
-    if (menu) menu.style.display = 'none'
+    if (menu) {
+      menu.style.display = 'none'
+    }
     onInput?.()
   })
   return true

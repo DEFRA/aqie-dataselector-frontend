@@ -158,7 +158,7 @@ async function invokeLocalAuthority() {
 }
 
 function getLocalAuthorityNames(laResult) {
-  if (laResult?.data && Array.isArray(laResult.data)) {
+  if (Array.isArray(laResult?.data)) {
     return laResult.data
       .map((item) => item['Local Authority Name'])
       .filter(Boolean)
@@ -174,9 +174,7 @@ function findLocalAuthority(laResult, name) {
   const wanted = name.toLowerCase().trim()
   return (
     laResult.data.find(
-      (item) =>
-        item['Local Authority Name'] &&
-        item['Local Authority Name'].toLowerCase().trim() === wanted
+      (item) => item['Local Authority Name']?.toLowerCase().trim() === wanted
     ) ?? null
   )
 }
