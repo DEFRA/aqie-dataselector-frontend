@@ -103,6 +103,7 @@ The application only injects the GTM script when a user has accepted analytics c
 | `MAP_FORECASTS_ENABLED`            | `false` | Lets the map's `/api/forecasts` route fetch forecasts from the forecast API (`AQIE_FORECAST_API_URL`, or aqie-back-end's `/forecasts`). Turn it on once that API is live. When unset or `false`, the route returns an empty list without calling upstream, so the map shows no forecast data instead of logging a 500.                                                                     |
 | `LOCAL_AUTHORITY_JOURNEY_ENABLED`  | `false` | Turns on the local authority journey. For now it changes the first hub page link to "Search by town, postcode or local authority" and removes the description beneath it; the link still goes to `/search-location`. The journey's other pages and search option will be behind this flag as they are added. When unset or `false`, the hub page is unchanged.                             |
 | `LOCAL_AUTHORITY_NO2_DATA_ENABLED` | `false` | Includes local authority NO2 data in custom selections and downloads. Only enable it together with `LOCAL_AUTHORITY_JOURNEY_ENABLED`. When unset or `false`, local authority NO2 data is not offered.                                                                                                                                                                                      |
+| `SHOW_WARNING`                     | `false` | Turn on the warning message in the start page banner. Only enable it together with `WARNING_TEXT`. When unset or `false`, the warning message is not displayed.                                                                                                                                                                                                                            |
 
 Feature toggles are off by default, so a feature is only enabled in an environment by explicitly setting its variable to `true` there.
 
@@ -296,6 +297,10 @@ MAP_FORECASTS_ENABLED=true
 # Optional: the local authority journey, and its NO2 data (enable the NO2 flag only alongside the journey flag)
 LOCAL_AUTHORITY_JOURNEY_ENABLED=true
 LOCAL_AUTHORITY_NO2_DATA_ENABLED=true
+
+#Optional: # Turn on the warning message in the start page banner
+SHOW_WARNING=true
+WARNING_TEXT=Warning text
 ```
 
 ### Setup

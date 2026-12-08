@@ -40,6 +40,11 @@ describe('homeController', () => {
     }
   })
 
+  beforeAll(() => {
+    config.set('featureFlags.showWarning', false)
+    config.set('featureFlags.warningText', '')
+  })
+
   it('should set all session values and render the view with correct data', () => {
     const result = homeController.handler(mockRequest, mockH)
 
@@ -69,7 +74,9 @@ describe('homeController', () => {
       text: english.home.texts,
       buttontxt: english.home.buttonText,
       subheading: english.home.subheading,
-      links: english.home.links
+      links: english.home.links,
+      showWarning: config.get('featureFlags.showWarning'),
+      warningText: config.get('featureFlags.warningText')
     })
     expect(result).toBe('home-view-response')
   })
@@ -179,7 +186,9 @@ describe('homeController', () => {
       text: expect.any(Object),
       buttontxt: expect.any(String),
       subheading: expect.any(String),
-      links: expect.any(Object)
+      links: expect.any(Object),
+      showWarning: expect.any(Boolean),
+      warningText: expect.any(String)
     })
   })
 
@@ -197,7 +206,9 @@ describe('homeController', () => {
         c: 'Air pollutants we measure',
         d: 'Why we monitor air pollution',
         e: 'Air quality alerts'
-      }
+      },
+      showWarning: false,
+      warningText: ''
     })
   })
 
@@ -335,6 +346,8 @@ describe('homeController', () => {
         d: 'Why we monitor air pollution',
         e: 'Air quality alerts'
       })
+      expect(viewCall).toHaveProperty('showWarning', false)
+      expect(viewCall).toHaveProperty('warningText', '')
     })
 
     it('should use correct template path', () => {
