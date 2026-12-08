@@ -25,18 +25,6 @@ jest.mock('~/src/server/data/en/homecontent.js', () => ({
   }
 }))
 
-jest.mock('~/src/config/config.js', () => ({
-  config: {
-    get: jest.fn((key) => {
-      const values = {
-        'featureFlags.showWarning': false,
-        'featureFlags.warningText': ''
-      }
-      return values[key]
-    })
-  }
-}))
-
 describe('homeController', () => {
   let mockRequest
   let mockH
@@ -50,6 +38,11 @@ describe('homeController', () => {
     mockH = {
       view: jest.fn().mockReturnValue('home-view-response')
     }
+  })
+
+  beforeAll(() => {
+  config.set('featureFlags.showWarning', false)
+  config.set('featureFlags.warningText', '')
   })
 
   it('should set all session values and render the view with correct data', () => {
