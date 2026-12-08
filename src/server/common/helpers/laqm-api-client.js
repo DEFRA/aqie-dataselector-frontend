@@ -1,0 +1,75 @@
+import { config } from '~/src/config/config.js'
+import { catchProxyFetchError } from '~/src/server/common/helpers/catch-proxy-fetch-error.js'
+import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
+
+const logger = createLogger()
+
+// The LAQM Portal only accepts whole numbers for these path parameters
+function toPathInteger(value, label) {
+  const number = Number(String(value).trim())
+  if (!Number.isInteger(number) || number < 0) {
+    throw new TypeError(`Invalid ${label}: "${value}"`)
+  }
+  return number
+}
+
+async function laqmGet(path) {
+  const { baseUrl, apiKey, partnerId, timeoutMs } = config.get('laqmApi')
+  if (!apiKey || !partnerId) {
+    logger.error('Missing LAQM API credentials (LAQM_API_KEY / PARTNER_ID)')
+    return null
+  }
+
+  const url = `${baseUrl.replace(/\/+$/, '')}${path}`
+  const [statusOrError, body] = await catchProxyFetchError(url, {
+    method: 'GET',
+    headers: {
+      'X-API-Key': apiKey,
+      'X-API-PartnerId': partnerId,
+      Accept: 'application/json',
+      // The portal's edge rejects default client user agents
+      'User-Agent': 'aqie-dataselector-frontend'
+    },
+    signal: AbortSignal.timeout(timeoutMs)
+  })
+
+  if (statusOrError instanceof Error || !body || typeof body !== 'object') {
+    return null
+  }
+  return body
+}
+
+/**
+ * Diffusion tube NO2 monitoring data for one local authority and year.
+ * @param {number|string} year reporting year
+ * @param {number|string} laId LAQM local authority ID
+ * @param {number} [page] 1-based page number
+ * @param {number} [perPage] rows per page
+ * @returns {Promise<{data: object[]}|null>} null when the request fails
+ */
+export function getDiffusionTubeData(year, laId, page = 1, perPage = 30) {
+  const y = toPathInteger(year, 'year')
+  const id = toPathInteger(laId, 'local authority ID')
+  const p = toPathInteger(page, 'page number')
+  const pp = toPathInteger(perPage, 'items per page')
+  return laqmGet(`/xapi/getSingleDTDataByYear/${y}/${id}/${p}/${pp}/json`)
+}
+
+/**
+ * Whether the local authority submitted any diffusion tube NO2 data for a year.
+ * A failed request counts as no data so the page still renders.
+ * @param {number|string} year reporting year
+ * @param {number|string} laId LAQM local authority ID
+ * @returns {Promise<boolean>}
+ */
+export async function hasDiffusionTubeData(year, laId) {
+  try {
+    const body = await getDiffusionTubeData(year, laId, 1, 1)
+    return Array.isArray(body?.data) && body.data.length > 0
+  } catch (error) {
+    logger.error(
+      `LAQM availability check failed for LA ${laId}, year ${year}: ${error.message}`
+    )
+    return false
+  }
+}

@@ -445,6 +445,39 @@ export const config = convict({
     default: `https://aqie-historicaldata-backend.${process.env.ENVIRONMENT}.cdp-int.defra.cloud/AtomDataSelection`,
     env: 'STATION_COUNT_API_URL'
   },
+  laqmApi: {
+    baseUrl: {
+      doc: 'Base URL of the LAQM Portal API, used to check for local authority submitted NO2 data',
+      format: String,
+      default: 'https://www.laqmportal.co.uk',
+      env: 'LAQM_API_BASE_URL'
+    },
+    partnerId: {
+      doc: 'Partner ID sent to the LAQM Portal API as X-API-PartnerId',
+      format: String,
+      default: '',
+      env: 'LAQM_API_PARTNER_ID'
+    },
+    apiKey: {
+      doc: 'API key sent to the LAQM Portal API as X-API-Key',
+      format: String,
+      default: '',
+      sensitive: true,
+      env: 'LAQM_API_KEY'
+    },
+    defaultYear: {
+      doc: 'Reporting year used to check LAQM data availability before a time period is selected',
+      format: 'int',
+      default: 2025,
+      env: 'LAQM_DEFAULT_YEAR'
+    },
+    timeoutMs: {
+      doc: 'Timeout in milliseconds for LAQM Portal API requests',
+      format: 'int',
+      default: 15000,
+      env: 'LAQM_API_TIMEOUT_MS'
+    }
+  },
   laqmAPIkey: {
     doc: 'laqmAPIkey',
     format: String,

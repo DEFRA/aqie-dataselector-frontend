@@ -1,0 +1,103 @@
+import { config } from '~/src/config/config.js'
+import { hasDiffusionTubeData } from '~/src/server/common/helpers/laqm-api-client.js'
+import { isLast7DaysSelection } from '~/src/server/customdataset/datasource-category.js'
+
+export const LA_DATA_CATEGORY = 'Local authority data'
+export const LA_NO2_DATA_SOURCE = 'LA submitted NO2 data'
+export const LA_NO2_AVAILABLE_SESSION_KEY = 'laNo2DataAvailable'
+
+const NO2_POLLUTANT = 'Nitrogen dioxide (NO2)'
+// Local authority diffusion tube data starts at the 2021 reporting year
+const FIRST_LA_DATA_YEAR = 2021
+
+export function isLaNo2DataEnabled() {
+  return Boolean(
+    config.get('featureFlags.localAuthorityJourney') &&
+      config.get('featureFlags.localAuthorityNo2Data')
+  )
+}
+
+function isNo2Selected(selectedpollutant) {
+  const pollutants = Array.isArray(selectedpollutant)
+    ? selectedpollutant
+    : String(selectedpollutant || '').split(',')
+  return pollutants.some((item) => String(item).trim() === NO2_POLLUTANT)
+}
+
+function getSelectedLaIds(request) {
+  if (request.yar.get('Location') !== 'LocalAuthority') {
+    return []
+  }
+  return String(request.yar.get('selectedLAIDs') || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+}
+
+// Years to check, or [] when LA data does not apply to the time period.
+// Before a time period is chosen the configured default year is used.
+function getYearsToCheck(request) {
+  const selectedyear = request.yar.get('selectedyear')
+  if (!selectedyear) {
+    return [config.get('laqmApi.defaultYear')]
+  }
+  if (isLast7DaysSelection(request)) {
+    return []
+  }
+
+  const found = String(selectedyear)
+    .match(/\d{4}/g)
+    ?.map((year) => Number.parseInt(year, 10))
+  if (!found?.length) {
+    return []
+  }
+
+  const start = Math.max(found[0], FIRST_LA_DATA_YEAR)
+  const end = found.length === 2 ? found[1] : found[0]
+  const years = []
+  for (let year = start; year <= end; year++) {
+    years.push(year)
+  }
+  return years
+}
+
+async function checkLaNo2DataAvailable(request) {
+  if (!isNo2Selected(request.yar.get('selectedpollutant'))) {
+    return false
+  }
+
+  const laIds = getSelectedLaIds(request)
+  const years = getYearsToCheck(request)
+  if (laIds.length === 0 || years.length === 0) {
+    return false
+  }
+
+  const checks = years.flatMap((year) =>
+    laIds.map((laId) => hasDiffusionTubeData(year, laId))
+  )
+  const results = await Promise.all(checks)
+  return results.some(Boolean)
+}
+
+/**
+ * Re-evaluates whether LA submitted NO2 data matches the current selections
+ * and stores the outcome in the session for the view builders.
+ * @param {object} request hapi request
+ */
+export async function resolveLaNo2DataAvailability(request) {
+  const available =
+    isLaNo2DataEnabled() && (await checkLaNo2DataAvailable(request))
+  request.yar.set(LA_NO2_AVAILABLE_SESSION_KEY, available)
+}
+
+/**
+ * The "Local authority data" group for the Data sources row, or [] when
+ * LA submitted NO2 data does not apply to the current selections.
+ * @param {object} request hapi request
+ * @returns {{category: string, networks: string[]}[]}
+ */
+export function getLaDataSourceGroups(request) {
+  return request.yar.get(LA_NO2_AVAILABLE_SESSION_KEY)
+    ? [{ category: LA_DATA_CATEGORY, networks: [LA_NO2_DATA_SOURCE] }]
+    : []
+}
