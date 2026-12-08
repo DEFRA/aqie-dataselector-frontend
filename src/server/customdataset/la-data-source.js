@@ -1,5 +1,8 @@
 import { config } from '~/src/config/config.js'
-import { hasDiffusionTubeData } from '~/src/server/common/helpers/laqm-api-client.js'
+import {
+  hasAutomaticNo2Data,
+  hasDiffusionTubeData
+} from '~/src/server/common/helpers/laqm-api-client.js'
 import { isLast7DaysSelection } from '~/src/server/customdataset/datasource-category.js'
 
 export const LA_DATA_CATEGORY = 'Local authority data'
@@ -9,6 +12,15 @@ export const LA_NO2_AVAILABLE_SESSION_KEY = 'laNo2DataAvailable'
 const NO2_POLLUTANT = 'Nitrogen dioxide (NO2)'
 // Local authority diffusion tube data starts at the 2021 reporting year
 const FIRST_LA_DATA_YEAR = 2021
+// Automatic monitoring (ADES) data starts at the 2025 reporting year
+const FIRST_AUTOMATIC_DATA_YEAR = 2025
+
+async function hasLaNo2Data(year, laId) {
+  if (await hasDiffusionTubeData(year, laId)) {
+    return true
+  }
+  return year >= FIRST_AUTOMATIC_DATA_YEAR && hasAutomaticNo2Data(year, laId)
+}
 
 export function isLaNo2DataEnabled() {
   return Boolean(
@@ -73,7 +85,7 @@ async function checkLaNo2DataAvailable(request) {
   }
 
   const checks = years.flatMap((year) =>
-    laIds.map((laId) => hasDiffusionTubeData(year, laId))
+    laIds.map((laId) => hasLaNo2Data(year, laId))
   )
   const results = await Promise.all(checks)
   return results.some(Boolean)

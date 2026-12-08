@@ -1,5 +1,8 @@
 import { config } from '~/src/config/config.js'
-import { hasDiffusionTubeData } from '~/src/server/common/helpers/laqm-api-client.js'
+import {
+  hasAutomaticNo2Data,
+  hasDiffusionTubeData
+} from '~/src/server/common/helpers/laqm-api-client.js'
 import {
   LA_NO2_AVAILABLE_SESSION_KEY,
   getLaDataSourceGroups,
@@ -7,7 +10,8 @@ import {
 } from '~/src/server/customdataset/la-data-source.js'
 
 jest.mock('~/src/server/common/helpers/laqm-api-client.js', () => ({
-  hasDiffusionTubeData: jest.fn()
+  hasDiffusionTubeData: jest.fn(),
+  hasAutomaticNo2Data: jest.fn()
 }))
 
 const NO2 = 'Nitrogen dioxide (NO2)'
@@ -44,6 +48,7 @@ describe('LA submitted NO2 data source', () => {
   beforeEach(() => {
     jest.restoreAllMocks()
     hasDiffusionTubeData.mockReset().mockResolvedValue(true)
+    hasAutomaticNo2Data.mockReset().mockResolvedValue(false)
     setFlags()
   })
 
@@ -66,6 +71,31 @@ describe('LA submitted NO2 data source', () => {
     await resolveLaNo2DataAvailability(makeRequest())
 
     expect(hasDiffusionTubeData).toHaveBeenCalledWith(2025, '12')
+  })
+
+  it('falls back to automatic monitoring data from 2025 when there are no diffusion tubes', async () => {
+    hasDiffusionTubeData.mockResolvedValue(false)
+    hasAutomaticNo2Data.mockImplementation((_year, laId) =>
+      Promise.resolve(laId === '34')
+    )
+    const request = makeRequest({
+      selectedyear: '1 January to 31 December 2025'
+    })
+
+    await resolveLaNo2DataAvailability(request)
+
+    expect(hasAutomaticNo2Data).toHaveBeenCalledWith(2025, '12')
+    expect(getLaDataSourceGroups(request)).toHaveLength(1)
+  })
+
+  it('does not check automatic monitoring data before 2025', async () => {
+    hasDiffusionTubeData.mockResolvedValue(false)
+
+    await resolveLaNo2DataAvailability(
+      makeRequest({ selectedyear: '1 January to 31 December 2024' })
+    )
+
+    expect(hasAutomaticNo2Data).not.toHaveBeenCalled()
   })
 
   it('checks every year in a range, from the first year with LA data', async () => {

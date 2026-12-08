@@ -81,3 +81,43 @@ export async function hasDiffusionTubeData(year, laId) {
     return false
   }
 }
+
+/**
+ * Automatic monitoring (ADES) data for one local authority and year.
+ * Available from the 2025 reporting year.
+ * @param {number|string} year reporting year
+ * @param {number|string} laId LAQM local authority ID
+ * @param {number} [page] 1-based page number
+ * @param {number} [perPage] rows per page
+ * @returns {Promise<{data: object[]}|null>} null when the request fails
+ */
+export function getAutomaticData(year, laId, page = 1, perPage = 30) {
+  const y = toPathInteger(year, 'year')
+  const id = toPathInteger(laId, 'local authority ID')
+  const p = toPathInteger(page, 'page number')
+  const pp = toPathInteger(perPage, 'items per page')
+  return laqmGet(`/xapi/getADESDataByYear/${y}/${id}/${p}/${pp}/json`)
+}
+
+/**
+ * Whether the local authority submitted automatic monitoring NO2 data for a
+ * year. ADES rows cover several pollutants, so NO2 columns must be present.
+ * A failed request counts as no data so the page still renders.
+ * @param {number|string} year reporting year
+ * @param {number|string} laId LAQM local authority ID
+ * @returns {Promise<boolean>}
+ */
+export async function hasAutomaticNo2Data(year, laId) {
+  try {
+    const body = await getAutomaticData(year, laId, 1, 5)
+    return (
+      Array.isArray(body?.data) &&
+      body.data.some((row) => Object.keys(row).some((key) => /no2/i.test(key)))
+    )
+  } catch (error) {
+    logger.error(
+      `LAQM automatic data check failed for LA ${laId}, year ${year}: ${error.message}`
+    )
+    return false
+  }
+}
