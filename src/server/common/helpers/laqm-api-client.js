@@ -4,6 +4,17 @@ import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
 
 const logger = createLogger()
 
+// A few rows are enough to tell whether ADES data has NO2 columns
+const AUTOMATIC_CHECK_PAGE_SIZE = 5
+
+function trimTrailingSlashes(value) {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') {
+    end--
+  }
+  return value.slice(0, end)
+}
+
 // The LAQM Portal only accepts whole numbers for these path parameters
 function toPathInteger(value, label) {
   const number = Number(String(value).trim())
@@ -20,7 +31,7 @@ async function laqmGet(path) {
     return null
   }
 
-  const url = `${baseUrl.replace(/\/+$/, '')}${path}`
+  const url = `${trimTrailingSlashes(baseUrl)}${path}`
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => abortController.abort(), timeoutMs)
   let result
@@ -109,7 +120,12 @@ export function getAutomaticData(year, laId, page = 1, perPage = 30) {
  */
 export async function hasAutomaticNo2Data(year, laId) {
   try {
-    const body = await getAutomaticData(year, laId, 1, 5)
+    const body = await getAutomaticData(
+      year,
+      laId,
+      1,
+      AUTOMATIC_CHECK_PAGE_SIZE
+    )
     return (
       Array.isArray(body?.data) &&
       body.data.some((row) => Object.keys(row).some((key) => /no2/i.test(key)))
