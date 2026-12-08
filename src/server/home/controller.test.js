@@ -41,8 +41,8 @@ describe('homeController', () => {
   })
 
   beforeAll(() => {
-  config.set('featureFlags.showWarning', false)
-  config.set('featureFlags.warningText', '')
+    config.set('featureFlags.showWarning', false)
+    config.set('featureFlags.warningText', '')
   })
 
   it('should set all session values and render the view with correct data', () => {
