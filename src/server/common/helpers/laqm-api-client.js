@@ -21,18 +21,26 @@ async function laqmGet(path) {
   }
 
   const url = `${baseUrl.replace(/\/+$/, '')}${path}`
-  const [statusOrError, body] = await catchProxyFetchError(url, {
-    method: 'GET',
-    headers: {
-      'X-API-Key': apiKey,
-      'X-API-PartnerId': partnerId,
-      Accept: 'application/json',
-      // The portal's edge rejects default client user agents
-      'User-Agent': 'aqie-dataselector-frontend'
-    },
-    signal: AbortSignal.timeout(timeoutMs)
-  })
+  const abortController = new AbortController()
+  const timeoutId = setTimeout(() => abortController.abort(), timeoutMs)
+  let result
+  try {
+    result = await catchProxyFetchError(url, {
+      method: 'GET',
+      headers: {
+        'X-API-Key': apiKey,
+        'X-API-PartnerId': partnerId,
+        Accept: 'application/json',
+        // The portal's edge rejects default client user agents
+        'User-Agent': 'aqie-dataselector-frontend'
+      },
+      signal: abortController.signal
+    })
+  } finally {
+    clearTimeout(timeoutId)
+  }
 
+  const [statusOrError, body] = result
   if (statusOrError instanceof Error || !body || typeof body !== 'object') {
     return null
   }
