@@ -6,7 +6,7 @@ import {
 import { isLast7DaysSelection } from '~/src/server/customdataset/datasource-category.js'
 
 export const LA_DATA_CATEGORY = 'Local authority data'
-export const LA_NO2_DATA_SOURCE = 'LA submitted NO2 data'
+export const LA_NO2_DATA_SOURCE = 'Local air quality management data'
 export const LA_NO2_AVAILABLE_SESSION_KEY = 'laNo2DataAvailable'
 
 const NO2_POLLUTANT = 'Nitrogen dioxide (NO2)'

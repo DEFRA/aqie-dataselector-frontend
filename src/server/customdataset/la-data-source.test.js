@@ -63,7 +63,10 @@ describe('LA submitted NO2 data source', () => {
     expect(hasDiffusionTubeData).toHaveBeenCalledWith(2024, '12')
     expect(hasDiffusionTubeData).toHaveBeenCalledWith(2024, '34')
     expect(getLaDataSourceGroups(request)).toEqual([
-      { category: 'Local authority data', networks: ['LA submitted NO2 data'] }
+      {
+        category: 'Local authority data',
+        networks: ['Local air quality management data']
+      }
     ])
   })
 

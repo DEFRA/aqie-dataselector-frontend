@@ -306,7 +306,7 @@ LAQM_DEFAULT_YEAR=2025
 LAQM_API_TIMEOUT_MS=15000
 ```
 
-When both local authority flags and the LAQM credentials are set, the custom dataset page adds a "Local authority data: LA submitted NO2 data" entry to the Data sources row. It is shown only when nitrogen dioxide is selected, the location is a local authority and the LAQM Portal returns diffusion tube data, or (from 2025) automatic monitoring data containing NO2, for the selected year(s). Before a time period is chosen `LAQM_DEFAULT_YEAR` is checked, and Last 7 days never shows it.
+When both local authority flags and the LAQM credentials are set, the custom dataset page adds a "Local authority data: Local air quality management data" entry to the Data sources row. It is shown only when nitrogen dioxide is selected, the location is a local authority and the LAQM Portal returns diffusion tube data, or (from 2025) automatic monitoring data containing NO2, for the selected year(s). Before a time period is chosen `LAQM_DEFAULT_YEAR` is checked, and Last 7 days never shows it.
 
 ### Setup
 
