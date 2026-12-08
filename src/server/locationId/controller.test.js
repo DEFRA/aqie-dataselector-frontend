@@ -17,7 +17,8 @@ describe('getLocationDetailsController.handler', () => {
       response: jest.fn().mockImplementation(() => ({
         code: jest.fn().mockReturnValue('error-response')
       })),
-      code: jest.fn().mockReturnThis()
+      code: jest.fn().mockReturnThis(),
+      redirect: jest.fn().mockReturnValue('redirected')
     }
 
     request = {
@@ -229,48 +230,82 @@ describe('getLocationDetailsController.handler', () => {
     expect(h.code).toHaveBeenCalledWith(404)
   })
 
-  it('returns a server error when the monitoring stations API returns null', async () => {
-    const mockLocation = {
-      GAZETTEER_ENTRY: { ID: 'loc123', NAME1: 'TestLocation' }
-    }
-    request.yar.get.mockImplementation((key) => {
-      const session = {
-        osnameapiresult: { getOSPlaces: [mockLocation] },
-        fullSearchQuery: { value: 'query' },
-        locationMiles: 5
+  describe('Monitoring Station API errors', () => {
+    beforeEach(() => {
+      const mockLocation = {
+        GAZETTEER_ENTRY: { ID: 'loc123', NAME1: 'TestLocation' }
       }
-      return session[key]
-    })
-    axios.post.mockResolvedValue({ data: null })
-
-    await getLocationDetailsController.handler(request, h)
-
-    expect(h.response).toHaveBeenCalledWith(
-      'Error retrieving monitoring stations'
-    )
-  })
-
-  it('should handle axios rejection gracefully', async () => {
-    const mockLocation = {
-      GAZETTEER_ENTRY: { ID: 'loc123', NAME1: 'TestLocation' }
-    }
-
-    request.yar.get.mockImplementation((key) => {
-      const session = {
-        osnameapiresult: { getOSPlaces: [mockLocation] },
-        fullSearchQuery: { value: 'query' },
-        locationMiles: 5
-      }
-      return session[key]
+      request.yar.get.mockImplementation((key) => {
+        const session = {
+          osnameapiresult: { getOSPlaces: [mockLocation] },
+          fullSearchQuery: { value: 'query' },
+          locationMiles: 5
+        }
+        return session[key]
+      })
     })
 
-    axios.post.mockRejectedValue(new Error('Network error'))
+    it('shows the generic problem page when the API returns no body', async () => {
+      axios.post.mockResolvedValueOnce({ data: null })
 
-    await getLocationDetailsController.handler(request, h)
+      const result = await getLocationDetailsController.handler(request, h)
 
-    expect(h.response).toHaveBeenCalledWith(
-      'Error retrieving monitoring stations'
-    )
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
+      expect(result).toBe('redirected')
+    })
+
+    it('shows the generic problem page on a network error', async () => {
+      axios.post.mockRejectedValueOnce(new Error('Network error'))
+
+      await getLocationDetailsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
+    })
+
+    it('shows the generic problem page for a non-2xx (Boom) error response', async () => {
+      axios.post.mockRejectedValueOnce(
+        Object.assign(new Error('Request failed'), {
+          response: {
+            status: 500,
+            data: {
+              statusCode: 500,
+              error: 'Internal Server Error',
+              message: 'Unable to calculate distances for this location'
+            }
+          }
+        })
+      )
+
+      await getLocationDetailsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
+    })
+
+    it('shows the generic problem page for a 200 response with an error body', async () => {
+      axios.post.mockResolvedValueOnce({
+        data: { message: 'error', error: 'Search radius is not supported' }
+      })
+
+      await getLocationDetailsController.handler(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/problem-with-service')
+      expect(request.yar.set).not.toHaveBeenCalledWith(
+        'serviceErrorMessage',
+        expect.anything()
+      )
+    })
   })
 
   it('should resolve locationID from session on GET when params.id is undefined', async () => {

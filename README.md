@@ -36,6 +36,7 @@ This service is to find air quality monitoring stations for the location provide
   - [SonarCloud](#sonarcloud)
 - [Branching strategy](#branching-strategy)
   - [Making a change](#making-a-change)
+  - [Testing a change](#testing-a-change)
   - [Releasing](#releasing)
   - [Hotfixes](#hotfixes)
 - [Licence](#licence)
@@ -93,13 +94,15 @@ The application only injects the GTM script when a user has accepted analytics c
 
 ## Feature toggles
 
-| Environment variable          | Default | Description                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `VIEW_GRAPH_SUMMARY_ENABLED`  | `false` | Shows the "View graph and pollutant summary" button on the station details page, for users with JavaScript enabled only. Users without JavaScript get the hourly readings in collapsed sections on the Daily Air Quality Index, Last 24 hours and Last 7 days tabs instead. It also registers the `/stationdetails/graph-summary` route. When unset or `false`, all of these are disabled. |
-| `VIEW_DAQI_TAB_ENABLED`       | `false` | Shows the DAQI tab on the station details page, makes it the default view and registers the `/stationdetails/daqi` route. When unset or `false`, the year tables are the default view and the tab and route are disabled.                                                                                                                                                                  |
-| `SEARCH_ON_MAP_ENABLED`       | `false` | Shows the "Search on a map" link on the hub page. The link also needs a maps URL, which defaults to the CDP service for `ENVIRONMENT`; set `MAPS_FRONT_END_URL` to override it. When unset or `false`, the link is hidden. It is also hidden without JavaScript, as the map needs it.                                                                                                      |
-| `MAP_IN_DATASELECTOR_ENABLED` | `false` | Serves the air quality map from this service (`/map` and its `/api` routes) instead of linking to `aqie-maps-frontend`. Needs `AQIE_BACK_END_URL` (and optionally `AQIE_FORECAST_API_URL`) for the map's station, AURN and forecast data. When unset or `false`, links to the map go to `MAPS_FRONT_END_URL` instead.                                                                      |
-| `MAP_FORECASTS_ENABLED`       | `false` | Lets the map's `/api/forecasts` route fetch forecasts from the forecast API (`AQIE_FORECAST_API_URL`, or aqie-back-end's `/forecasts`). Turn it on once that API is live. When unset or `false`, the route returns an empty list without calling upstream, so the map shows no forecast data instead of logging a 500.                                                                     |
+| Environment variable               | Default | Description                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VIEW_GRAPH_SUMMARY_ENABLED`       | `false` | Shows the "View graph and pollutant summary" button on the station details page, for users with JavaScript enabled only. Users without JavaScript get the hourly readings in collapsed sections on the Daily Air Quality Index, Last 24 hours and Last 7 days tabs instead. It also registers the `/stationdetails/graph-summary` route. When unset or `false`, all of these are disabled. |
+| `VIEW_DAQI_TAB_ENABLED`            | `false` | Shows the DAQI tab on the station details page, makes it the default view and registers the `/stationdetails/daqi` route. When unset or `false`, the year tables are the default view and the tab and route are disabled.                                                                                                                                                                  |
+| `SEARCH_ON_MAP_ENABLED`            | `false` | Shows the "Search on a map" link on the hub page. The link also needs a maps URL, which defaults to the CDP service for `ENVIRONMENT`; set `MAPS_FRONT_END_URL` to override it. When unset or `false`, the link is hidden. It is also hidden without JavaScript, as the map needs it.                                                                                                      |
+| `MAP_IN_DATASELECTOR_ENABLED`      | `false` | Serves the air quality map from this service (`/map` and its `/api` routes) instead of linking to `aqie-maps-frontend`. Needs `AQIE_BACK_END_URL` (and optionally `AQIE_FORECAST_API_URL`) for the map's station, AURN and forecast data. When unset or `false`, links to the map go to `MAPS_FRONT_END_URL` instead.                                                                      |
+| `MAP_FORECASTS_ENABLED`            | `false` | Lets the map's `/api/forecasts` route fetch forecasts from the forecast API (`AQIE_FORECAST_API_URL`, or aqie-back-end's `/forecasts`). Turn it on once that API is live. When unset or `false`, the route returns an empty list without calling upstream, so the map shows no forecast data instead of logging a 500.                                                                     |
+| `LOCAL_AUTHORITY_JOURNEY_ENABLED`  | `false` | Turns on the local authority journey. For now it changes the first hub page link to "Search by town, postcode or local authority" and removes the description beneath it; the link still goes to `/search-location`. The journey's other pages and search option will be behind this flag as they are added. When unset or `false`, the hub page is unchanged.                             |
+| `LOCAL_AUTHORITY_NO2_DATA_ENABLED` | `false` | Includes local authority NO2 data in custom selections and downloads. Only enable it together with `LOCAL_AUTHORITY_JOURNEY_ENABLED`. When unset or `false`, local authority NO2 data is not offered.                                                                                                                                                                                      |
 
 Feature toggles are off by default, so a feature is only enabled in an environment by explicitly setting its variable to `true` there.
 
@@ -289,6 +292,10 @@ AQIE_BACK_END_URL=http://host.docker.internal:3001
 
 # Optional: once the forecast API is live, fetch forecasts for the map (needs MAP_IN_DATASELECTOR_ENABLED above)
 MAP_FORECASTS_ENABLED=true
+
+# Optional: the local authority journey, and its NO2 data (enable the NO2 flag only alongside the journey flag)
+LOCAL_AUTHORITY_JOURNEY_ENABLED=true
+LOCAL_AUTHORITY_NO2_DATA_ENABLED=true
 ```
 
 ### Setup
@@ -437,11 +444,12 @@ release
 
 `main` is still the default branch on GitHub, so choose `development` as the base branch when you open a pull request.
 
-| Workflow                                                       | Runs for                                                 |
-| -------------------------------------------------------------- | -------------------------------------------------------- |
-| [Check Pull Request](.github/workflows/check-pull-request.yml) | Pull requests into `development` or `main`               |
-| [Build](.github/workflows/build.yml) (SonarQube)               | Pushes to `development` or `main`, and all pull requests |
-| [Publish](.github/workflows/publish.yml)                       | Pushes to `main` only. `development` is never published. |
+| Workflow                                                         | Runs for                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| [Check Pull Request](.github/workflows/check-pull-request.yml)   | Pull requests into `development` or `main`                   |
+| [Build](.github/workflows/build.yml) (SonarQube)                 | Pushes to `development` or `main`, and all pull requests     |
+| [Publish](.github/workflows/publish.yml)                         | Pushes to `main` only. Publishes the release.                |
+| [Publish Development](.github/workflows/publish-development.yml) | Pushes to `development` only. Publishes a `-dev` prerelease. |
 
 ### Making a change
 
@@ -454,6 +462,23 @@ git switch -c feature/AQD-1234-short-description
 Open a pull request into `development`. It needs 1 approval, and the same checks run on it as on a pull request into
 `main`.
 
+### Testing a change
+
+When a pull request is merged into `development`, the
+[Publish Development](.github/workflows/publish-development.yml) workflow builds the service and publishes a
+prerelease version to CDP, for example `0.303.0-dev.0`. The next merge publishes `0.303.0-dev.1`, and so on. The
+`-dev` suffix shows that a build did not come from `main`.
+
+1. Find the new `-dev` version in the CDP portal.
+2. Deploy it to `dev` for QA. Once QA have signed off in `dev`, deploy the same version to `test`.
+
+Rules:
+
+- Deploy `-dev` versions to `dev` and `test` only, never to production. Production only runs plain versions built from
+  `main`, for example `0.303.0`.
+- Never rebase, amend or force-push `development`. CDP finds the previous prerelease tag from the branch history, so
+  rewriting it can orphan a tag and make the next build fail with a `422 Reference already exists` error.
+
 ### Releasing
 
 1. Open a pull request from `development` into `main` once the work on `development` has been tested and reviewed. It
@@ -463,6 +488,9 @@ Open a pull request into `development`. It needs 1 approval, and the same checks
 3. Merging into `main` runs the Publish workflow, which publishes the release.
 4. Do not delete `development` after the merge. It is protected against deletion, which also stops the repository's
    automatic deletion of merged branches from removing it.
+5. Once the release is published, open a pull request from `main` into `development` and merge it with a **merge commit**.
+   Otherwise `development` does not contain the new release tag, and `-dev` builds keep using the version number that has
+   already been released.
 
 ### Hotfixes
 
@@ -472,7 +500,7 @@ A hotfix must not pick up unreleased work from `development`.
    `hotfix-0.246.0`.
 2. Run the [Publish Hot Fix](.github/workflows/publish-hotfix.yml) workflow on that branch.
 3. Open a pull request into `main`.
-4. Merge `main` back into `development` through a pull request, so the fix is not lost from the next release.
+4. Merge `main` back into `development` through a pull request (with a merge commit), so the fix is not lost from the next release.
 
 ## Licence
 

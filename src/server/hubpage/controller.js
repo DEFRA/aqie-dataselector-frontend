@@ -6,6 +6,7 @@
 
 import { englishNew } from '~/src/server/data/en/content_aurn.js'
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
+import { config } from '~/src/config/config.js'
 
 export const hubController = {
   handler(request, h) {
@@ -46,9 +47,12 @@ export const hubController = {
     request.yar.set('selectedLAIDs', '')
     request.yar.set('Location', '')
 
+    const { hub } = englishNew
     return h.view('hubpage/index', {
-      pageTitle: englishNew.hub.pageTitle,
-      texts: englishNew.hub.texts,
+      pageTitle: hub.pageTitle,
+      texts: config.get('featureFlags.localAuthorityJourney')
+        ? hub.localAuthorityTexts
+        : hub.texts,
       mapUrl: getMapUrlIfEnabled()
     })
   }

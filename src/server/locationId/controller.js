@@ -3,13 +3,20 @@ import { postJson } from '~/src/server/common/helpers/api-client.js'
 import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-station-pollutants.js'
 import {
   HTTP_BAD_REQUEST,
-  HTTP_NOT_FOUND,
-  HTTP_INTERNAL_SERVER_ERROR
+  HTTP_NOT_FOUND
 } from '~/src/server/common/constants/magic-numbers.js'
+import {
+  ApiResponseError,
+  isApiErrorBody,
+  redirectToProblemPage
+} from '~/src/server/common/helpers/api-error-message.js'
+import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
 import {
   isInternalNavigation,
   renderNotFound
 } from '~/src/server/common/helpers/navigation-helpers.js'
+
+const logger = createLogger()
 
 const getLocationDetailsController = {
   handler: async (request, h) => {
@@ -37,15 +44,15 @@ const getLocationDetailsController = {
       return h.response('Location not found').code(HTTP_NOT_FOUND)
     }
 
-    const monitoringResult = await fetchMonitoringStations(
-      userLocation,
-      locationMiles
-    )
-
-    if (monitoringResult === null) {
-      return h
-        .response('Error retrieving monitoring stations')
-        .code(HTTP_INTERNAL_SERVER_ERROR)
+    let monitoringResult
+    try {
+      monitoringResult = await fetchMonitoringStations(
+        userLocation,
+        locationMiles
+      )
+    } catch (error) {
+      logger.error(`Monitoring Station API failed: ${error.message}`)
+      return redirectToProblemPage(h, error)
     }
 
     request.yar.set('MonitoringstResult', monitoringResult)
@@ -103,22 +110,32 @@ function findUserLocation(locations, locationID) {
   return ''
 }
 
+/**
+ * Calls the Monitoring Station API. It throws on any failure (a rejected call,
+ * an error body, no body, or a body with no station list), so the handler can
+ * show the user the API's error message.
+ */
 async function fetchMonitoringStations(location, miles) {
   const locationvalues = {
     userLocation: location,
     usermiles: miles
   }
 
-  try {
-    return await postJson({
-      devUrlKey: 'osMonitoringStationDevUrl',
-      urlKey: 'OS_NAMES_API_URL_1',
-      payload: locationvalues,
-      label: 'Monitoring Station API'
-    })
-  } catch {
-    return null
+  const result = await postJson({
+    devUrlKey: 'osMonitoringStationDevUrl',
+    urlKey: 'OS_NAMES_API_URL_1',
+    payload: locationvalues,
+    label: 'Monitoring Station API'
+  })
+
+  if (
+    !result ||
+    isApiErrorBody(result) ||
+    !Array.isArray(result.getmonitoringstation)
+  ) {
+    throw new ApiResponseError('Monitoring Station API', result)
   }
+  return result
 }
 
 function renderMonitoringStation(
