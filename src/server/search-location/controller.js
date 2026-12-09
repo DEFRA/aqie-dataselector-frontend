@@ -1,6 +1,9 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import { config } from '~/src/config/config.js'
-import { renderLocalAuthoritySearchView } from '~/src/server/search-location/local-authority-search.js'
+import {
+  SEARCH_TYPE_SESSION_KEY,
+  renderLocalAuthoritySearchView
+} from '~/src/server/search-location/local-authority-search.js'
 
 const searchLocationController = {
   handler: (request, h) => {
@@ -13,9 +16,13 @@ const searchLocationController = {
     const fullSearchQuery = request?.yar?.get('fullSearchQuery')
 
     if (config.get('featureFlags.localAuthorityJourney')) {
+      // Set when a local authority search is sent back here; show it once
+      const searchType = request.yar.get(SEARCH_TYPE_SESSION_KEY)
+      request.yar.set(SEARCH_TYPE_SESSION_KEY, '')
       return renderLocalAuthoritySearchView(h, {
         fullSearchQuery,
-        hrefq: '/hubpage'
+        hrefq: '/hubpage',
+        searchType
       })
     }
 

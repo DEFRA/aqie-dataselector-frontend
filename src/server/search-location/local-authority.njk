@@ -5,7 +5,7 @@
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
 
 {% block content %}
-{% set townChecked = searchType == 'town-or-postcode' or fullSearchQuery.value or errorMessage.message %}
+{% set townChecked = searchType == 'town-or-postcode' or (searchType != 'local-authority' and (fullSearchQuery.value or errorMessage.message)) %}
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">

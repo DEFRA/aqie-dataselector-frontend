@@ -45,6 +45,7 @@ describe('renderLocalAuthoritySearchView', () => {
       hrefq: '/hubpage',
       errors: undefined,
       errorMessage: undefined,
+      searchType: undefined,
       localAuthorityNames: ['Birmingham City Council', 'Leeds City Council'],
       laqmUnavailable: false,
       mapUrl: '/map'
@@ -71,17 +72,20 @@ describe('renderLocalAuthoritySearchView', () => {
 
 describe('handleLocalAuthoritySearch', () => {
   const h = { redirect: jest.fn() }
+  const yar = { set: jest.fn() }
   const search = (localAuthority) =>
-    handleLocalAuthoritySearch({ payload: { localAuthority } }, h)
+    handleLocalAuthoritySearch({ payload: { localAuthority }, yar }, h)
 
   beforeEach(() => {
     invokeLocalAuthority.mockResolvedValue(laResult)
+    yar.set.mockClear()
   })
 
   it('redirects to the chosen local authority page', async () => {
     await search('leeds city council')
 
     expect(h.redirect).toHaveBeenCalledWith('/local-authority/B2')
+    expect(yar.set).not.toHaveBeenCalled()
   })
 
   it('encodes the local authority ID in the path', async () => {
@@ -93,11 +97,12 @@ describe('handleLocalAuthoritySearch', () => {
   it('sends the user back to the search page when the name is not a local authority', async () => {
     await search('Leed')
 
+    expect(yar.set).toHaveBeenCalledWith('searchType', 'local-authority')
     expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })
 
   it('sends the user back to the search page when nothing was submitted', async () => {
-    await handleLocalAuthoritySearch({ payload: undefined }, h)
+    await handleLocalAuthoritySearch({ payload: undefined, yar }, h)
 
     expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })

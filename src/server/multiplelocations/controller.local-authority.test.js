@@ -10,6 +10,7 @@ jest.mock('~/src/config/config.js', () => ({
 }))
 jest.mock('~/src/server/search-location/local-authority-search.js', () => ({
   SEARCH_TYPE_LOCAL_AUTHORITY: 'local-authority',
+  SEARCH_TYPE_TOWN_OR_POSTCODE: 'town-or-postcode',
   renderLocalAuthoritySearchView: jest.fn().mockResolvedValue('la-view'),
   handleLocalAuthoritySearch: jest.fn().mockResolvedValue('la-redirect')
 }))
@@ -58,7 +59,7 @@ describe('multipleLocationsController with the local authority journey on', () =
     expect(handleLocalAuthoritySearch).not.toHaveBeenCalled()
     expect(renderLocalAuthoritySearchView).toHaveBeenCalledWith(
       h,
-      expect.objectContaining({ hrefq: '/' })
+      expect.objectContaining({ hrefq: '/', searchType: 'town-or-postcode' })
     )
     expect(result).toBe('la-view')
   })

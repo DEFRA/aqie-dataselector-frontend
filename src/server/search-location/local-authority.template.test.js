@@ -107,6 +107,16 @@ describe('search location template with the local authority journey on', () => {
     expect(withMap('a[href="/map"]').text()).toBe('Skip to map')
   })
 
+  test('selects only the local authority option when a local authority search was sent back', () => {
+    const $ = render({
+      searchType: 'local-authority',
+      fullSearchQuery: { value: 'Leeds' }
+    })
+
+    expect($('input[value="local-authority"]').attr('checked')).toBeDefined()
+    expect($('input[value="town-or-postcode"]').attr('checked')).toBeUndefined()
+  })
+
   test('selects the town option and shows the error when the search was rejected', () => {
     const $ = render({
       fullSearchQuery: { value: '' },

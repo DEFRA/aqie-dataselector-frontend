@@ -12,6 +12,8 @@ const LOCAL_AUTHORITY_PAGE_URL = '/local-authority'
 // Values of the "Select one option" radios
 const SEARCH_TYPE_TOWN_OR_POSTCODE = 'town-or-postcode'
 const SEARCH_TYPE_LOCAL_AUTHORITY = 'local-authority'
+// Keeps the chosen option across the redirect back to the search page
+const SEARCH_TYPE_SESSION_KEY = 'searchType'
 
 /**
  * Renders the search page with the town/postcode and local authority options,
@@ -19,7 +21,7 @@ const SEARCH_TYPE_LOCAL_AUTHORITY = 'local-authority'
  */
 async function renderLocalAuthoritySearchView(
   h,
-  { fullSearchQuery, hrefq, errors, errorMessage }
+  { fullSearchQuery, hrefq, errors, errorMessage, searchType }
 ) {
   const laResult = await invokeLocalAuthority()
   const { localAuthorityParams } = english.searchLocation
@@ -36,6 +38,7 @@ async function renderLocalAuthoritySearchView(
     hrefq,
     errors,
     errorMessage,
+    searchType,
     localAuthorityNames: getLocalAuthorityNames(laResult),
     laqmUnavailable: Boolean(laResult?._meta?.unavailable),
     mapUrl: getMapUrlIfEnabled()
@@ -45,7 +48,7 @@ async function renderLocalAuthoritySearchView(
 /**
  * Takes the user to the chosen local authority's page. Validation of a missing
  * or unknown local authority is not part of this journey yet, so for now the
- * user is sent back to the search page.
+ * user is sent back to the search page with the local authority option chosen.
  */
 async function handleLocalAuthoritySearch(request, h) {
   const laResult = await invokeLocalAuthority()
@@ -56,6 +59,7 @@ async function handleLocalAuthoritySearch(request, h) {
   const localAuthorityId = localAuthority?.['LA ID']
 
   if (!localAuthorityId) {
+    request.yar.set(SEARCH_TYPE_SESSION_KEY, SEARCH_TYPE_LOCAL_AUTHORITY)
     return h.redirect(SEARCH_LOCATION_URL)
   }
 
@@ -67,6 +71,7 @@ async function handleLocalAuthoritySearch(request, h) {
 export {
   SEARCH_TYPE_TOWN_OR_POSTCODE,
   SEARCH_TYPE_LOCAL_AUTHORITY,
+  SEARCH_TYPE_SESSION_KEY,
   renderLocalAuthoritySearchView,
   handleLocalAuthoritySearch
 }

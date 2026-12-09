@@ -9,6 +9,7 @@ import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-statio
 import { config } from '~/src/config/config.js'
 import {
   SEARCH_TYPE_LOCAL_AUTHORITY,
+  SEARCH_TYPE_TOWN_OR_POSTCODE,
   renderLocalAuthoritySearchView,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
@@ -124,7 +125,8 @@ function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
       fullSearchQuery,
       hrefq: '/',
       errors,
-      errorMessage
+      errorMessage,
+      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE
     })
   }
 
