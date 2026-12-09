@@ -15,11 +15,46 @@ const FIRST_LA_DATA_YEAR = 2021
 // Automatic monitoring (ADES) data starts at the 2025 reporting year
 const FIRST_AUTOMATIC_DATA_YEAR = 2025
 
-async function hasLaNo2Data(year, laId) {
-  if (await hasDiffusionTubeData(year, laId)) {
+const LA_DATA_CACHE_TTL_MS = 12 * 60 * 60 * 1000
+// Answers per "year:laId", kept in memory like the local authority list cache
+const laDataCache = new Map()
+
+export function clearLaDataCache() {
+  laDataCache.clear()
+}
+
+// Unknown (null) results come from failed requests and are never cached
+async function lookupLaNo2Data(year, laId) {
+  const diffusionTubes = await hasDiffusionTubeData(year, laId)
+  if (diffusionTubes) {
     return true
   }
-  return year >= FIRST_AUTOMATIC_DATA_YEAR && hasAutomaticNo2Data(year, laId)
+  if (year < FIRST_AUTOMATIC_DATA_YEAR) {
+    return diffusionTubes
+  }
+  const automatic = await hasAutomaticNo2Data(year, laId)
+  if (automatic) {
+    return true
+  }
+  return diffusionTubes === null ? null : automatic
+}
+
+async function hasLaNo2Data(year, laId) {
+  const key = `${year}:${laId}`
+  const cached = laDataCache.get(key)
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.value
+  }
+
+  const result = await lookupLaNo2Data(year, laId)
+  if (result === null) {
+    return false
+  }
+  laDataCache.set(key, {
+    value: result,
+    expiresAt: Date.now() + LA_DATA_CACHE_TTL_MS
+  })
+  return result
 }
 
 export function isLaNo2DataEnabled() {
@@ -65,7 +100,11 @@ function getYearsToCheck(request) {
   }
 
   const start = Math.max(found[0], FIRST_LA_DATA_YEAR)
-  const end = found.length === 2 ? found[1] : found[0]
+  // Future years have no data, so never query beyond the current year
+  const end = Math.min(
+    found.length === 2 ? found[1] : found[0],
+    new Date().getFullYear()
+  )
   const years = []
   for (let year = start; year <= end; year++) {
     years.push(year)

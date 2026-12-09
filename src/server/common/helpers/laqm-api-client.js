@@ -76,20 +76,22 @@ export function getDiffusionTubeData(year, laId, page = 1, perPage = 30) {
 
 /**
  * Whether the local authority submitted any diffusion tube NO2 data for a year.
- * A failed request counts as no data so the page still renders.
  * @param {number|string} year reporting year
  * @param {number|string} laId LAQM local authority ID
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean|null>} null when the request failed, so the answer is unknown
  */
 export async function hasDiffusionTubeData(year, laId) {
   try {
     const body = await getDiffusionTubeData(year, laId, 1, 1)
-    return Array.isArray(body?.data) && body.data.length > 0
+    if (!body) {
+      return null
+    }
+    return Array.isArray(body.data) && body.data.length > 0
   } catch (error) {
     logger.error(
       `LAQM availability check failed for LA ${laId}, year ${year}: ${error.message}`
     )
-    return false
+    return null
   }
 }
 
@@ -113,10 +115,9 @@ export function getAutomaticData(year, laId, page = 1, perPage = 30) {
 /**
  * Whether the local authority submitted automatic monitoring NO2 data for a
  * year. ADES rows cover several pollutants, so NO2 columns must be present.
- * A failed request counts as no data so the page still renders.
  * @param {number|string} year reporting year
  * @param {number|string} laId LAQM local authority ID
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean|null>} null when the request failed, so the answer is unknown
  */
 export async function hasAutomaticNo2Data(year, laId) {
   try {
@@ -126,14 +127,17 @@ export async function hasAutomaticNo2Data(year, laId) {
       1,
       AUTOMATIC_CHECK_PAGE_SIZE
     )
+    if (!body) {
+      return null
+    }
     return (
-      Array.isArray(body?.data) &&
+      Array.isArray(body.data) &&
       body.data.some((row) => Object.keys(row).some((key) => /no2/i.test(key)))
     )
   } catch (error) {
     logger.error(
       `LAQM automatic data check failed for LA ${laId}, year ${year}: ${error.message}`
     )
-    return false
+    return null
   }
 }

@@ -5,6 +5,7 @@ import {
 } from '~/src/server/common/helpers/laqm-api-client.js'
 import {
   LA_NO2_AVAILABLE_SESSION_KEY,
+  clearLaDataCache,
   getLaDataSourceGroups,
   resolveLaNo2DataAvailability
 } from '~/src/server/customdataset/la-data-source.js'
@@ -47,6 +48,7 @@ function setFlags({ journey = true, no2 = true } = {}) {
 describe('LA submitted NO2 data source', () => {
   beforeEach(() => {
     jest.restoreAllMocks()
+    clearLaDataCache()
     hasDiffusionTubeData.mockReset().mockResolvedValue(true)
     hasAutomaticNo2Data.mockReset().mockResolvedValue(false)
     setFlags()
@@ -99,6 +101,45 @@ describe('LA submitted NO2 data source', () => {
     )
 
     expect(hasAutomaticNo2Data).not.toHaveBeenCalled()
+  })
+
+  it('caches each year and authority answer between requests', async () => {
+    const session = { selectedyear: '1 January to 31 December 2024' }
+
+    await resolveLaNo2DataAvailability(makeRequest(session))
+    await resolveLaNo2DataAvailability(makeRequest(session))
+
+    expect(hasDiffusionTubeData).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not cache unknown answers from failed requests', async () => {
+    const session = { selectedyear: '1 January to 31 December 2024' }
+    hasDiffusionTubeData.mockResolvedValue(null)
+    const failed = makeRequest(session)
+
+    await resolveLaNo2DataAvailability(failed)
+    expect(getLaDataSourceGroups(failed)).toEqual([])
+
+    hasDiffusionTubeData.mockResolvedValue(true)
+    const recovered = makeRequest(session)
+    await resolveLaNo2DataAvailability(recovered)
+
+    expect(getLaDataSourceGroups(recovered)).toHaveLength(1)
+  })
+
+  it('does not query years after the current year', async () => {
+    const currentYear = new Date().getFullYear()
+
+    await resolveLaNo2DataAvailability(
+      makeRequest({
+        selectedLAIDs: '12',
+        selectedyear: `1 January ${currentYear} to 31 December ${currentYear + 2}`
+      })
+    )
+
+    expect(hasDiffusionTubeData.mock.calls.map(([year]) => year)).toEqual([
+      currentYear
+    ])
   })
 
   it('checks every year in a range, from the first year with LA data', async () => {

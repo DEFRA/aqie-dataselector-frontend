@@ -55,10 +55,11 @@ describe('laqm-api-client', () => {
     await expect(hasDiffusionTubeData(2024, 12)).resolves.toBe(false)
   })
 
-  it('treats a failed request as no data', async () => {
+  it('reports an unknown answer (null) when the request fails', async () => {
     catchProxyFetchError.mockResolvedValue([new Error('boom')])
 
-    await expect(hasDiffusionTubeData(2024, 12)).resolves.toBe(false)
+    await expect(hasDiffusionTubeData(2024, 12)).resolves.toBeNull()
+    await expect(hasAutomaticNo2Data(2025, 12)).resolves.toBeNull()
   })
 
   it('does not call the API without credentials', async () => {
@@ -69,7 +70,7 @@ describe('laqm-api-client', () => {
       timeoutMs: 1
     }))
 
-    await expect(hasDiffusionTubeData(2024, 12)).resolves.toBe(false)
+    await expect(hasDiffusionTubeData(2024, 12)).resolves.toBeNull()
     expect(catchProxyFetchError).not.toHaveBeenCalled()
   })
 
