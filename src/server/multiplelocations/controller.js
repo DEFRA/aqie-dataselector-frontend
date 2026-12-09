@@ -8,6 +8,12 @@ import { postJson } from '~/src/server/common/helpers/api-client.js'
 import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-station-pollutants.js'
 import { config } from '~/src/config/config.js'
 import {
+  SEARCH_TYPE_LOCAL_AUTHORITY,
+  SEARCH_TYPE_TOWN_OR_POSTCODE,
+  renderLocalAuthoritySearchView,
+  handleLocalAuthoritySearch
+} from '~/src/server/search-location/local-authority-search.js'
+import {
   ApiResponseError,
   isApiErrorBody,
   redirectToProblemPage
@@ -113,6 +119,16 @@ function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
   clearErrors(request)
   request.yar.set('fullSearchQuery', '')
   request.yar.set('osnameapiresult', '')
+
+  if (config.get('featureFlags.localAuthorityJourney')) {
+    return renderLocalAuthoritySearchView(ctx.h, {
+      fullSearchQuery,
+      hrefq: '/',
+      errors,
+      errorMessage,
+      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE
+    })
+  }
 
   return ctx.h.view('search-location/index', {
     pageTitle: english.searchLocation.pageTitle,
@@ -272,6 +288,13 @@ function syncSearchSession(request) {
 const multipleLocationsController = {
   handler: async (request, h) => {
     try {
+      if (
+        config.get('featureFlags.localAuthorityJourney') &&
+        request.payload?.searchType === SEARCH_TYPE_LOCAL_AUTHORITY
+      ) {
+        return await handleLocalAuthoritySearch(request, h)
+      }
+
       h.state('js_enabled', 'false')
       clearErrors(request)
       syncSearchSession(request)
@@ -296,7 +319,7 @@ const multipleLocationsController = {
         ? english.searchLocation.errorText_sp.uk
         : english.searchLocation.errorText.uk
 
-      return renderSearchErrorView(
+      return await renderSearchErrorView(
         ctx,
         request?.yar?.get('fullSearchQuery'),
         errorText

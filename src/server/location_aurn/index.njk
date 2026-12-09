@@ -399,58 +399,20 @@ document.addEventListener('DOMContentLoaded', function() {
     // Clear container to ensure clean state
     container.innerHTML = '';
     
-    if (typeof window.accessibleAutocomplete === 'function') {
+    if (typeof window.mountLocalAuthorityAutocomplete === 'function') {
       try {
-        let debounceTimer = null;
-        const getMenu = () => container.querySelector('.autocomplete__menu');
-        
-        window.accessibleAutocomplete({
-            element: container,
-            id: 'my-autocomplete',
-            name: 'local-authority-autocomplete',
-            source: function(query, populateResults) {
-              clearTimeout(debounceTimer);
-              debounceTimer = setTimeout(function() {
-                const q = (query || '').toLowerCase();
-                const results = autocompleteSource.filter(function(item) {
-                  return String(item).toLowerCase().indexOf(q) !== -1;
-                });
-                populateResults(results);
-                // Show the menu after populating results
-                setTimeout(() => {
-                  const menu = getMenu();
-                  if (menu) menu.style.removeProperty('display');
-                }, 0);
-              }, 1000);
-            },
-            minLength: 3,
-            ariaLabelledBy: 'location-autocomplete-label',
-            autoselect: false,
-            confirmOnBlur: false,
-            // Do not add to table on confirm; just populate the input
-            onConfirm: function(confirmed) {
-              if (confirmed) {
-                // Close the suggestion box after selection
-                setTimeout(() => {
-                  const menu = getMenu();
-                  if (menu) menu.style.display = 'none';
-                }, 50);
-              }
-            }
-          });
-        autocompleteInitialized = true;
-        
-        // Hide the dropdown menu during the delay
-        const input = document.getElementById('my-autocomplete');
-        if (input) {
-          input.addEventListener('input', function() {
-            const menu = getMenu();
-            if (menu) menu.style.display = 'none';
-            clearClientErrors();
-          });
+        const mounted = window.mountLocalAuthorityAutocomplete({
+          container: container,
+          id: 'my-autocomplete',
+          name: 'local-authority-autocomplete',
+          names: autocompleteSource,
+          ariaLabelledBy: 'location-autocomplete-label',
+          onInput: clearClientErrors
+        });
+        if (mounted) {
+          autocompleteInitialized = true;
+          return;
         }
-        return;
-        
       } catch (error) {
         console.error('❌ Error with accessibleAutocomplete:', error);
       }
