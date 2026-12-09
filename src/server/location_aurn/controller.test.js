@@ -628,7 +628,7 @@ describe('locationaurnController', () => {
       )
     })
 
-    it('returns empty data when LAQM credentials are missing', async () => {
+    it('reports local authorities unavailable when LAQM credentials are missing', async () => {
       await loadController()
       mockConfigGet.mockReturnValue(undefined)
       await locationaurnController.handler(mockRequest, mockH)
@@ -636,8 +636,8 @@ describe('locationaurnController', () => {
       expect(mockH.view).toHaveBeenCalledWith(
         'location_aurn/index',
         expect.objectContaining({
-          laResult: { data: [] },
           localAuthorityNames: [],
+          laqmUnavailable: true,
           formData: {}
         })
       )

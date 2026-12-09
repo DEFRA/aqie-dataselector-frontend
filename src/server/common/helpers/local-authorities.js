@@ -1,15 +1,14 @@
 import { config } from '~/src/config/config.js'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import {
-  LAQM_TIMEOUT_MS,
-  MONTHS_PER_YEAR
+  LAQM_CACHE_TTL_MS,
+  LAQM_TIMEOUT_MS
 } from '~/src/server/common/constants/magic-numbers.js'
 import { catchProxyFetchError } from '~/src/server/common/helpers/catch-proxy-fetch-error.js'
 import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
 
 const logger = createLogger() // NOSONAR
 
-const LAQM_CACHE_TTL_MS = MONTHS_PER_YEAR * 60 * 60 * 1000
 const LAQM_LOCAL_AUTHORITIES_URL =
   'https://www.laqmportal.co.uk/xapi/getLocalAuthorities/json'
 
@@ -109,8 +108,9 @@ function parseLaqmResult(result) {
 }
 
 /**
- * Fetches the LAQM local authority list, cached for a month. On failure it
- * returns the cached list if there is one, otherwise an empty list with
+ * Fetches the LAQM local authority list, cached for 12 hours. If the request
+ * fails it returns the cached list if there is one. Otherwise, or when the
+ * LAQM credentials are not set, it returns an empty list with
  * `_meta.unavailable` set.
  */
 async function invokeLocalAuthority() {
@@ -123,7 +123,10 @@ async function invokeLocalAuthority() {
 
   if (!apiKey || !partnerId) {
     logger.error('Missing LAQM API credentials (laqmAPIkey / laqmAPIPartnerId)')
-    return { data: [] }
+    return {
+      data: [],
+      _meta: { unavailable: true, reason: 'missing-credentials' }
+    }
   }
 
   const optionslaqm = {
