@@ -15,7 +15,9 @@ const FIRST_LA_DATA_YEAR = 2021
 // Automatic monitoring (ADES) data starts at the 2025 reporting year
 const FIRST_AUTOMATIC_DATA_YEAR = 2025
 
-const LA_DATA_CACHE_TTL_MS = 12 * 60 * 60 * 1000
+const LA_DATA_CACHE_TTL_HOURS = 12
+const MS_PER_HOUR = 60 * 60 * 1000
+const LA_DATA_CACHE_TTL_MS = LA_DATA_CACHE_TTL_HOURS * MS_PER_HOUR
 // Answers per "year:laId", kept in memory like the local authority list cache
 const laDataCache = new Map()
 
