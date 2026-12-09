@@ -8,14 +8,12 @@ import axios from 'axios'
 import Wreck from '@hapi/wreck'
 import { englishNew } from '~/src/server/data/en/content_aurn.js'
 import { config } from '~/src/config/config.js'
-import { statusCodes } from '~/src/server/common/constants/status-codes.js'
-import {
-  LAQM_TIMEOUT_MS,
-  MONTHS_PER_YEAR
-} from '~/src/server/common/constants/magic-numbers.js'
 
-import { catchProxyFetchError } from '~/src/server/common/helpers/catch-proxy-fetch-error.js'
 import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
+import {
+  invokeLocalAuthority,
+  getLocalAuthorityNames
+} from '~/src/server/common/helpers/local-authorities.js'
 import {
   isInternalNavigation,
   renderNotFound
@@ -23,7 +21,6 @@ import {
 
 const logger = createLogger() // NOSONAR
 
-const LAQM_CACHE_TTL_MS = MONTHS_PER_YEAR * 60 * 60 * 1000
 const LOCATION_AURN_VIEW = 'location_aurn/index'
 const LOCATION_AURN_VIEW_NOJS = 'location_aurn/index_nojs'
 const CUSTOMDATASET_URL = '/customdataset'
@@ -47,51 +44,6 @@ const ANCHOR_ZONE_FIRST = '#zone-1'
 const ANCHOR_AGGLOMERATION_FIRST = '#agglomeration-1'
 const ANCHOR_MY_AUTOCOMPLETE = '#my-autocomplete'
 const ANCHOR_SELECTED_LOCATIONS = '#selected-locations'
-
-function handleLaqmError(statusOrError, laqmCache, logger) {
-  const message =
-    statusOrError instanceof Error
-      ? statusOrError.message
-      : statusOrError?.message
-
-  const isTimeout =
-    typeof message === 'string' &&
-    (message.toLowerCase().includes('aborted') ||
-      message.toLowerCase().includes('abort') ||
-      message.toLowerCase().includes('timeout'))
-
-  logger.warn(
-    `LAQM local authorities request failed${isTimeout ? ' (timeout)' : ''}: ${message}`
-  )
-
-  if (laqmCache.value) {
-    logger.warn('Using cached LAQM local authorities after failure')
-    return laqmCache.value
-  }
-
-  return {
-    data: [],
-    _meta: { unavailable: true, reason: isTimeout ? 'timeout' : 'error' }
-  }
-}
-
-function handleNon200Status(statuslaqm, laqmCache, logger) {
-  logger.warn(`LAQM returned non-200 status: ${statuslaqm}`)
-  if (laqmCache.value) {
-    logger.warn('Using cached LAQM local authorities after non-200')
-    return laqmCache.value
-  }
-  return { data: [], _meta: { unavailable: true, reason: 'non-200' } }
-}
-
-function handleBadPayload(laqmCache, logger) {
-  logger.error('LAQM returned an unexpected payload shape')
-  if (laqmCache.value) {
-    logger.warn('Using cached LAQM local authorities after bad payload')
-    return laqmCache.value
-  }
-  return { data: [], _meta: { unavailable: true, reason: 'bad-payload' } }
-}
 
 // Form data from the saved location type, or null when it can't be used
 function formDataFromLocationType(selectedLocation, selections) {
@@ -788,110 +740,6 @@ function handlePostRequest(
     },
     errors
   )
-}
-
-function getLocalAuthorityNames(laResult) {
-  if (laResult?.data && Array.isArray(laResult.data)) {
-    return laResult.data
-      .map((item) => item['Local Authority Name'])
-      .filter(Boolean)
-  }
-  return []
-}
-
-let laqmCache = {
-  // NOSONAR
-  value: /** @type {any} */ (null),
-  expiresAt: 0
-}
-
-async function fetchWithTimeout(laqmurl, optionslaqm) {
-  const abortController = new AbortController()
-  const timeoutId = setTimeout(() => {
-    try {
-      abortController.abort()
-    } catch {
-      // ignore
-    }
-  }, LAQM_TIMEOUT_MS)
-
-  const result = await catchProxyFetchError(laqmurl, {
-    ...optionslaqm,
-    signal: abortController.signal
-  })
-  clearTimeout(timeoutId)
-  return result
-}
-
-function parseLaqmResult(result) {
-  const [statusOrError, responselaqm] = Array.isArray(result)
-    ? result
-    : [new Error('Invalid response from catchProxyFetchError')]
-
-  if (
-    statusOrError instanceof Error ||
-    (typeof statusOrError === 'object' && statusOrError?.message)
-  ) {
-    return { error: statusOrError }
-  }
-
-  if (statusOrError !== statusCodes.ok) {
-    return { status: statusOrError }
-  }
-
-  if (!responselaqm || typeof responselaqm !== 'object') {
-    return { badPayload: true }
-  }
-
-  const count = Array.isArray(responselaqm.data) ? responselaqm.data.length : 0
-  logger.info(`LAQM local authorities received: ${count}`)
-
-  return { response: responselaqm }
-}
-
-async function invokeLocalAuthority() {
-  const laqmurl = 'https://www.laqmportal.co.uk/xapi/getLocalAuthorities/json'
-  const apiKey = config.get('laqmAPIkey')
-  const partnerId = config.get('laqmAPIPartnerId')
-
-  if (laqmCache.value && Date.now() < laqmCache.expiresAt) {
-    return laqmCache.value
-  }
-
-  if (!apiKey || !partnerId) {
-    logger.error('Missing LAQM API credentials (laqmAPIkey / laqmAPIPartnerId)')
-    return { data: [] }
-  }
-
-  const optionslaqm = {
-    method: 'get',
-    headers: {
-      'Content-Type': 'text/json',
-      preserveWhitespace: true,
-      'X-API-Key': apiKey,
-      'X-API-PartnerId': partnerId
-    }
-  }
-
-  const result = await fetchWithTimeout(laqmurl, optionslaqm)
-  const parsed = parseLaqmResult(result)
-
-  if (parsed.error) {
-    return handleLaqmError(parsed.error, laqmCache, logger)
-  }
-  if (parsed.status) {
-    return handleNon200Status(parsed.status, laqmCache, logger)
-  }
-  if (parsed.badPayload) {
-    return handleBadPayload(laqmCache, logger)
-  }
-
-  laqmCache = {
-    value: parsed.response,
-    expiresAt: Date.now() + LAQM_CACHE_TTL_MS
-  }
-
-  return parsed.response
 }
 
 // Extract a human-readable message from a thrown value.

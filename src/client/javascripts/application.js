@@ -10,6 +10,10 @@ import {
 import CookieBanner from './cookie-banner.js'
 import accessibleAutocomplete from 'accessible-autocomplete'
 import AccessibleAutoComplete from './accessible-autocomplete.js'
+import {
+  mountLocalAuthorityAutocomplete,
+  enhanceLocalAuthoritySelect
+} from './local-authority-autocomplete.js'
 import { deleteGoogleAnalyticsCookies } from './cookie-functions.js'
 import CookiesPage from './cookies-page.js'
 
@@ -64,6 +68,13 @@ if ($cookiesPage) {
 // Make accessibleAutocomplete available globally for use in page-specific scripts
 globalThis.accessibleAutocomplete = accessibleAutocomplete
 globalThis.AccessibleAutoComplete = AccessibleAutoComplete
+globalThis.mountLocalAuthorityAutocomplete = mountLocalAuthorityAutocomplete
+
+// Upgrade server-rendered local authority selects (what users without
+// JavaScript get) to the autocomplete
+document
+  .querySelectorAll('select[data-module="local-authority-autocomplete"]')
+  .forEach(($select) => enhanceLocalAuthoritySelect($select))
 
 // The graph code and d3 are only downloaded on pages that have a graph. This is
 // a function, rather than a top-level await, so the download never holds up the
