@@ -307,7 +307,17 @@ MAP_FORECASTS_ENABLED=true
 # Optional: the local authority journey, and its NO2 data (enable the NO2 flag only alongside the journey flag)
 LOCAL_AUTHORITY_JOURNEY_ENABLED=true
 LOCAL_AUTHORITY_NO2_DATA_ENABLED=true
+
+# LAQM Portal API for the LA submitted NO2 data source (needs both local authority flags above).
+# LAQM_API_KEY is a secret: set it locally in .env or via the CDP secrets page, never commit it.
+LAQM_API_BASE_URL=https://www.laqmportal.co.uk
+LAQM_API_PARTNER_ID=<partner id>
+LAQM_API_KEY=<api key>
+LAQM_DEFAULT_YEAR=2025
+LAQM_API_TIMEOUT_MS=15000
 ```
+
+When both local authority flags and the LAQM credentials are set, the custom dataset page adds a "Local authority data: Local air quality management data" entry to the Data sources row. It is shown only when nitrogen dioxide is selected, the location is a local authority and the LAQM Portal returns diffusion tube data, or (from 2025) automatic monitoring data containing NO2, for the selected year(s). Before a time period is chosen `LAQM_DEFAULT_YEAR` is checked, and Last 7 days never shows it. Each year and authority answer is cached in memory for 12 hours (failed requests are not cached), and years after the current year are never queried.
 
 ### Setup
 

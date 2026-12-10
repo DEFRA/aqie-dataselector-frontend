@@ -41,6 +41,12 @@ jest.mock('~/src/server/customdataset/station-count-workflow.js', () => ({
   handleStationCountCalculation: jest.fn()
 }))
 
+jest.mock('~/src/server/customdataset/la-data-source.js', () => ({
+  LA_NO2_AVAILABLE_SESSION_KEY: 'laNo2DataAvailable',
+  getLaDataSourceGroups: jest.fn(() => []),
+  resolveLaNo2DataAvailability: jest.fn()
+}))
+
 jest.mock('~/src/server/common/helpers/errors_message.js', () => ({
   setErrorMessage: jest.fn()
 }))
