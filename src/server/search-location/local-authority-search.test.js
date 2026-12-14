@@ -77,32 +77,33 @@ describe('handleLocalAuthoritySearch', () => {
     handleLocalAuthoritySearch({ payload: { localAuthority }, yar }, h)
 
   beforeEach(() => {
-    invokeLocalAuthority.mockResolvedValue(laResult)
     yar.set.mockClear()
   })
 
-  it('redirects to the chosen local authority page', async () => {
-    await search('leeds city council')
+  it('redirects to the chosen local authority page by its GOV.UK slug', () => {
+    search('  birmingham CITY council ')
 
-    expect(h.redirect).toHaveBeenCalledWith('/local-authority/B2')
+    expect(h.redirect).toHaveBeenCalledWith('/local-authority/birmingham')
     expect(yar.set).not.toHaveBeenCalled()
   })
 
-  it('encodes the local authority ID in the path', async () => {
-    await search('Birmingham City Council')
+  it('uses the GOV.UK slug where it differs from the LAQM name', () => {
+    search('Richmond - London Borough of')
 
-    expect(h.redirect).toHaveBeenCalledWith('/local-authority/A%2F1')
+    expect(h.redirect).toHaveBeenCalledWith(
+      '/local-authority/richmond-upon-thames'
+    )
   })
 
-  it('sends the user back to the search page when the name is not a local authority', async () => {
-    await search('Leed')
+  it('sends the user back to the search page when the name is not a local authority', () => {
+    search('Birmingham')
 
     expect(yar.set).toHaveBeenCalledWith('searchType', 'local-authority')
     expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })
 
-  it('sends the user back to the search page when nothing was submitted', async () => {
-    await handleLocalAuthoritySearch({ payload: undefined, yar }, h)
+  it('sends the user back to the search page when nothing was submitted', () => {
+    handleLocalAuthoritySearch({ payload: undefined, yar }, h)
 
     expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })

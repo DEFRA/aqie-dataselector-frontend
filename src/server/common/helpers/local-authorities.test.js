@@ -1,7 +1,7 @@
 import { config } from '~/src/config/config.js'
 import {
   getLocalAuthorityNames,
-  findLocalAuthority,
+  findLocalAuthorityByName,
   findLocalAuthorityBySlug,
   invokeLocalAuthority
 } from '~/src/server/common/helpers/local-authorities.js'
@@ -28,21 +28,21 @@ describe('getLocalAuthorityNames', () => {
   })
 })
 
-describe('findLocalAuthority', () => {
-  it('matches ignoring case and surrounding whitespace', () => {
-    expect(findLocalAuthority(laResult, '  leeds CITY council ')).toEqual(
-      laResult.data[1]
-    )
+describe('findLocalAuthorityByName', () => {
+  it('finds a council by its LAQM name, ignoring case and surrounding whitespace', () => {
+    expect(findLocalAuthorityByName('  birmingham CITY council ')).toEqual({
+      name: 'Birmingham City Council',
+      slug: 'birmingham',
+      gssCode: 'E08000025',
+      website: 'https://www.birmingham.gov.uk/',
+      centre: { lat: 52.484, lng: -1.8814 }
+    })
   })
 
   it('returns null for an unknown, empty or non-string name', () => {
-    expect(findLocalAuthority(laResult, 'Leed')).toBeNull()
-    expect(findLocalAuthority(laResult, '')).toBeNull()
-    expect(findLocalAuthority(laResult, undefined)).toBeNull()
-  })
-
-  it('returns null when there is no data', () => {
-    expect(findLocalAuthority(null, 'Leeds City Council')).toBeNull()
+    expect(findLocalAuthorityByName('Birmingham')).toBeNull()
+    expect(findLocalAuthorityByName('')).toBeNull()
+    expect(findLocalAuthorityByName(undefined)).toBeNull()
   })
 })
 

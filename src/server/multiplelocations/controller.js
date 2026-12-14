@@ -292,7 +292,7 @@ const multipleLocationsController = {
         config.get('featureFlags.localAuthorityJourney') &&
         request.payload?.searchType === SEARCH_TYPE_LOCAL_AUTHORITY
       ) {
-        return await handleLocalAuthoritySearch(request, h)
+        return handleLocalAuthoritySearch(request, h)
       }
 
       h.state('js_enabled', 'false')

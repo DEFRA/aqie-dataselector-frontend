@@ -2,7 +2,7 @@ import { english } from '~/src/server/data/en/homecontent.js'
 import {
   invokeLocalAuthority,
   getLocalAuthorityNames,
-  findLocalAuthority
+  findLocalAuthorityByName
 } from '~/src/server/common/helpers/local-authorities.js'
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
 
@@ -50,22 +50,17 @@ async function renderLocalAuthoritySearchView(
  * or unknown local authority is not part of this journey yet, so for now the
  * user is sent back to the search page with the local authority option chosen.
  */
-async function handleLocalAuthoritySearch(request, h) {
-  const laResult = await invokeLocalAuthority()
-  const localAuthority = findLocalAuthority(
-    laResult,
+function handleLocalAuthoritySearch(request, h) {
+  const localAuthority = findLocalAuthorityByName(
     request.payload?.localAuthority
   )
-  const localAuthorityId = localAuthority?.['LA ID']
 
-  if (!localAuthorityId) {
+  if (!localAuthority) {
     request.yar.set(SEARCH_TYPE_SESSION_KEY, SEARCH_TYPE_LOCAL_AUTHORITY)
     return h.redirect(SEARCH_LOCATION_URL)
   }
 
-  return h.redirect(
-    `${LOCAL_AUTHORITY_PAGE_URL}/${encodeURIComponent(localAuthorityId)}`
-  )
+  return h.redirect(`${LOCAL_AUTHORITY_PAGE_URL}/${localAuthority.slug}`)
 }
 
 export {
