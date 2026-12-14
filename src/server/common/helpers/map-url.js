@@ -40,8 +40,9 @@ function getMapUrlIfEnabled() {
 }
 
 /**
- * POST target for the station page's "View map of nearby monitoring stations"
- * form, or null while the feature is off or no maps URL is configured.
+ * POST target for the station and local authority pages' "View map of nearby
+ * monitoring stations" forms, or null while the feature is off or no maps URL
+ * is configured.
  * @returns {string|null}
  */
 function getMapViewUrlIfEnabled() {

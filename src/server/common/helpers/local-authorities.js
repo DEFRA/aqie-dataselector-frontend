@@ -6,6 +6,7 @@ import {
 } from '~/src/server/common/constants/magic-numbers.js'
 import { catchProxyFetchError } from '~/src/server/common/helpers/catch-proxy-fetch-error.js'
 import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { localAuthorityDetails } from '~/src/server/data/local-authority-details.js'
 
 const logger = createLogger() // NOSONAR
 
@@ -182,4 +183,22 @@ function findLocalAuthority(laResult, name) {
   )
 }
 
-export { invokeLocalAuthority, getLocalAuthorityNames, findLocalAuthority }
+/**
+ * The landing page details for a GOV.UK local authority slug, or null.
+ * @param {unknown} slug
+ * @returns {LocalAuthorityDetails|null}
+ */
+function findLocalAuthorityBySlug(slug) {
+  return localAuthorityDetails.find((la) => la.slug === slug) ?? null
+}
+
+export {
+  invokeLocalAuthority,
+  getLocalAuthorityNames,
+  findLocalAuthority,
+  findLocalAuthorityBySlug
+}
+
+/**
+ * @typedef {(typeof localAuthorityDetails)[number]} LocalAuthorityDetails
+ */

@@ -2,6 +2,7 @@ import { config } from '~/src/config/config.js'
 import {
   getLocalAuthorityNames,
   findLocalAuthority,
+  findLocalAuthorityBySlug,
   invokeLocalAuthority
 } from '~/src/server/common/helpers/local-authorities.js'
 
@@ -42,6 +43,19 @@ describe('findLocalAuthority', () => {
 
   it('returns null when there is no data', () => {
     expect(findLocalAuthority(null, 'Leeds City Council')).toBeNull()
+  })
+})
+
+describe('findLocalAuthorityBySlug', () => {
+  it('finds a council whose slug differs from its LAQM name', () => {
+    expect(findLocalAuthorityBySlug('derry-strabane')?.name).toBe(
+      'Derry City and Strabane District Council'
+    )
+  })
+
+  it('returns null for an unknown slug', () => {
+    expect(findLocalAuthorityBySlug('not-a-council')).toBeNull()
+    expect(findLocalAuthorityBySlug(undefined)).toBeNull()
   })
 })
 
