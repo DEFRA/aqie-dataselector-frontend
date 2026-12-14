@@ -1,0 +1,38 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      <h1 class="govuk-heading-xl govuk-!-margin-bottom-1">{{ localAuthority.name }}</h1>
+
+      {# A form POST, like the station pages, so the map opens centred on the council. The map needs JavaScript, so aq-js-only hides this without it. mapViewUrl is null when the map is off. #}
+      {% if mapViewUrl %}
+        <form class="aq-js-only govuk-!-margin-top-2" method="post" action="{{ mapViewUrl }}">
+          <input type="hidden" name="lat" value="{{ localAuthority.centre.lat }}">
+          <input type="hidden" name="lng" value="{{ localAuthority.centre.lng }}">
+          <button type="submit" class="aq-button-secondary aq-button-secondary--icon govuk-!-margin-bottom-0">
+            <span class="aq-button-secondary__icon">
+              <svg focusable="false" aria-hidden="true" width="15" height="20" viewBox="0 0 15 20" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15,7.5c0.009,3.778 -4.229,9.665 -7.5,12.5c-3.271,-2.835 -7.509,-8.722 -7.5,-12.5c0,-4.142 3.358,-7.5 7.5,-7.5c4.142,0 7.5,3.358 7.5,7.5Zm-7.5,5.461c3.016,0 5.461,-2.445 5.461,-5.461c0,-3.016 -2.445,-5.461 -5.461,-5.461c-3.016,0 -5.461,2.445 -5.461,5.461c0,3.016 2.445,5.461 5.461,5.461Z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="aq-button-secondary__text">{{ content.viewMap }}</span>
+          </button>
+        </form>
+      {% endif %}
+
+      <p class="govuk-body govuk-!-margin-top-4">
+        {{- content.websiteTextBefore -}}
+        <a href="{{ localAuthority.website }}" class="govuk-link">{{ content.websiteLink }}</a>
+        {{- content.websiteTextAfter -}}
+      </p>
+
+      <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+      <h2 class="govuk-heading-l">{{ content.relatedInformation }}</h2>
+      <p class="govuk-body">
+        <a href="{{ airPollutionReportsUrl }}" class="govuk-link">{{ content.airPollutionReports }}</a>
+      </p>
+    </div>
+  </div>
+{% endblock %}
