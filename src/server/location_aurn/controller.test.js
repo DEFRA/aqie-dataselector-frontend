@@ -87,10 +87,13 @@ describe('locationaurnController', () => {
 
     mockConfigGet.mockImplementation((key) => {
       switch (key) {
-        case 'laqmAPIkey':
-          return 'test-api-key'
-        case 'laqmAPIPartnerId':
-          return 'test-partner-id'
+        case 'laqmApi':
+          return {
+            baseUrl: 'https://laqm.example',
+            apiKey: 'test-api-key',
+            partnerId: 'test-partner-id',
+            timeoutMs: 15000
+          }
         default:
           return undefined
       }
@@ -628,16 +631,16 @@ describe('locationaurnController', () => {
       )
     })
 
-    it('returns empty data when LAQM credentials are missing', async () => {
+    it('reports local authorities unavailable when LAQM credentials are missing', async () => {
       await loadController()
-      mockConfigGet.mockReturnValue(undefined)
+      mockConfigGet.mockReturnValue({ apiKey: '', partnerId: '' })
       await locationaurnController.handler(mockRequest, mockH)
       expect(catchProxyFetchError).not.toHaveBeenCalled()
       expect(mockH.view).toHaveBeenCalledWith(
         'location_aurn/index',
         expect.objectContaining({
-          laResult: { data: [] },
           localAuthorityNames: [],
+          laqmUnavailable: true,
           formData: {}
         })
       )
@@ -737,7 +740,7 @@ describe('locationaurnController', () => {
 
     it('returns error when local authorities are unavailable', async () => {
       await loadController()
-      mockConfigGet.mockReturnValue(undefined) // no credentials -> empty LA list
+      mockConfigGet.mockReturnValue({ apiKey: '', partnerId: '' }) // no credentials -> empty LA list
       mockRequest.payload = {
         location: 'la',
         'selected-locations': ['City of London']
@@ -873,7 +876,7 @@ describe('locationaurnController', () => {
 
   //   it('missing config values returns empty', async () => {
   //     await loadController()
-  //     mockConfigGet.mockReturnValue(undefined)
+  //     mockConfigGet.mockReturnValue({ apiKey: '', partnerId: '' })
   //     await locationaurnController.handler(mockRequest, mockH)
   //     expect(mockH.view).toHaveBeenCalledWith(
   //       'location_aurn/index',
@@ -929,7 +932,7 @@ describe('locationaurnController', () => {
   //   it('handles local authority validation when LAQM data unavailable', async () => {
   //     await loadController()
   //     mockRequest.method = 'post'
-  //     mockConfigGet.mockReturnValue(undefined) // Missing credentials
+  //     mockConfigGet.mockReturnValue({ apiKey: '', partnerId: '' }) // Missing credentials
   //     mockRequest.payload = {
   //       location: 'la',
   //       'local-authority-autocomplete': 'Test Authority'
