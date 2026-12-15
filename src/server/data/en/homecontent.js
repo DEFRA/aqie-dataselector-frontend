@@ -179,7 +179,20 @@ export const english = {
     websiteLink: 'website for this local authority',
     websiteTextAfter: ' to find out what it’s doing to reduce air pollution.',
     relatedInformation: 'Related information',
-    airPollutionReports: 'Air pollution reports'
+    airPollutionReports: 'Air pollution reports',
+    reports: {
+      pageTitle: 'Air pollution reports',
+      introBefore: 'Reports from ',
+      introAfter:
+        ' about local air quality and the actions it is taking to improve it.',
+      annualReport: 'Annual report',
+      aqap: 'Air Quality Action Plan (AQAP)',
+      backTo: 'Back to ',
+      noReportsBefore:
+        'We do not have links to the air pollution reports for this local authority. Go to the ',
+      noReportsLink: 'website for this local authority',
+      noReportsAfter: ' to find them.'
+    }
   },
   monitoringStation: {
     pageTitle: 'Monitoring stations',

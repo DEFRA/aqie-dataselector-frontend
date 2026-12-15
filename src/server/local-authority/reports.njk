@@ -1,0 +1,31 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">{{ content.pageTitle }}</h1>
+
+      <p class="govuk-body">
+        {{- content.introBefore }}{{ localAuthority.name }}{{ content.introAfter -}}
+      </p>
+
+      {# LAQM holds no web address for some councils' reports, so those links are left out. #}
+      {% if localAuthority.annualReportUrl or localAuthority.aqapUrl %}
+        <ul class="govuk-list">
+          {% if localAuthority.annualReportUrl %}
+            <li><a href="{{ localAuthority.annualReportUrl }}" class="govuk-link">{{ content.annualReport }}</a></li>
+          {% endif %}
+          {% if localAuthority.aqapUrl %}
+            <li><a href="{{ localAuthority.aqapUrl }}" class="govuk-link">{{ content.aqap }}</a></li>
+          {% endif %}
+        </ul>
+      {% else %}
+        <p class="govuk-body">
+          {{- content.noReportsBefore -}}
+          <a href="{{ localAuthority.website }}" class="govuk-link">{{ content.noReportsLink }}</a>
+          {{- content.noReportsAfter -}}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

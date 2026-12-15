@@ -21,19 +21,23 @@ function renderUnavailable(h) {
     .code(HTTP_SERVICE_UNAVAILABLE)
 }
 
+const reportsPath = (slug) => `/local-authority/${slug}/air-pollution-reports`
+
+// The council from the LAQM list, or the page to show instead.
+async function findCouncil(request, h) {
+  const laResult = await getLocalAuthorities()
+  if (laResult._meta?.unavailable) {
+    return { response: renderUnavailable(h) }
+  }
+  const localAuthority = findLocalAuthorityBySlug(laResult, request.params.slug)
+  return localAuthority ? { localAuthority } : { response: renderNotFound(h) }
+}
+
 const localAuthorityController = {
   handler: async (request, h) => {
-    const laResult = await getLocalAuthorities()
-    if (laResult._meta?.unavailable) {
-      return renderUnavailable(h)
-    }
-
-    const localAuthority = findLocalAuthorityBySlug(
-      laResult,
-      request.params.slug
-    )
+    const { localAuthority, response } = await findCouncil(request, h)
     if (!localAuthority) {
-      return renderNotFound(h)
+      return response
     }
 
     // So Back reopens the search with the local authority option selected.
@@ -44,12 +48,30 @@ const localAuthorityController = {
       localAuthority,
       content: english.localAuthority,
       mapViewUrl: getMapViewUrlIfEnabled(),
-      // Until AQD-1872 adds the reports page, this goes to the council's annual report page.
-      airPollutionReportsUrl: localAuthority.reportsUrl,
+      airPollutionReportsUrl: reportsPath(localAuthority.slug),
       displayBacklink: true,
       hrefq: '/search-location'
     })
   }
 }
 
-export { localAuthorityController }
+const localAuthorityReportsController = {
+  handler: async (request, h) => {
+    const { localAuthority, response } = await findCouncil(request, h)
+    if (!localAuthority) {
+      return response
+    }
+
+    const { reports } = english.localAuthority
+    return h.view('local-authority/reports', {
+      pageTitle: `${reports.pageTitle} for ${localAuthority.name}`,
+      localAuthority,
+      content: reports,
+      displayBacklink: true,
+      backLinkText: `${reports.backTo}${localAuthority.name}`,
+      hrefq: `/local-authority/${localAuthority.slug}`
+    })
+  }
+}
+
+export { localAuthorityController, localAuthorityReportsController }

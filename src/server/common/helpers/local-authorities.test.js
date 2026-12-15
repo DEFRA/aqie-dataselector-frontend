@@ -52,7 +52,8 @@ describe('findLocalAuthorityBySlug', () => {
     'Local Authority Name': 'Birmingham City Council',
     'LA ONS ID': 'E08000025',
     'General Air Quality Website': 'https://bcc.example/air-quality',
-    'Annual Report Website': 'https://bcc.example/reports'
+    'Annual Report Website': 'https://bcc.example/reports',
+    'AQAP Website': 'bcc.example/aqap'
   }
 
   it('joins the LAQM record, found by GSS code, with the slug and map centre', () => {
@@ -65,17 +66,19 @@ describe('findLocalAuthorityBySlug', () => {
       name: 'Birmingham City Council',
       centre: { lat: 52.484, lng: -1.8814 },
       website: 'https://www.birmingham.gov.uk/',
-      reportsUrl: 'https://bcc.example/reports'
+      annualReportUrl: 'https://bcc.example/reports',
+      aqapUrl: 'https://bcc.example/aqap'
     })
   })
 
-  it('falls back to the council homepage for the reports link when LAQM has no web address', () => {
+  it('leaves out report links LAQM has no web address for', () => {
     const council = findLocalAuthorityBySlug(
       {
         data: [
           {
             ...birmingham,
-            'Annual Report Website': 'n/a'
+            'Annual Report Website': 'n/a',
+            'AQAP Website': 'Missing'
           }
         ]
       },
@@ -83,7 +86,8 @@ describe('findLocalAuthorityBySlug', () => {
     )
 
     expect(council).toMatchObject({
-      reportsUrl: 'https://www.birmingham.gov.uk/'
+      annualReportUrl: null,
+      aqapUrl: null
     })
   })
 
