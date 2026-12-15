@@ -3,12 +3,11 @@ import {
   renderLocalAuthoritySearchView,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
-import { invokeLocalAuthority } from '~/src/server/common/helpers/local-authorities.js'
+import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
 
-jest.mock('~/src/server/common/helpers/local-authorities.js', () => ({
-  ...jest.requireActual('~/src/server/common/helpers/local-authorities.js'),
-  invokeLocalAuthority: jest.fn()
+jest.mock('~/src/server/common/helpers/laqm-api-client.js', () => ({
+  getLocalAuthorities: jest.fn()
 }))
 jest.mock('~/src/server/common/helpers/map-url.js', () => ({
   getMapUrlIfEnabled: jest.fn()
@@ -25,7 +24,7 @@ describe('renderLocalAuthoritySearchView', () => {
   const h = { view: jest.fn() }
 
   it('renders the local authority search view with the names and map link', async () => {
-    invokeLocalAuthority.mockResolvedValue(laResult)
+    getLocalAuthorities.mockResolvedValue(laResult)
     getMapUrlIfEnabled.mockReturnValue('/map')
 
     await renderLocalAuthoritySearchView(h, {
@@ -53,7 +52,7 @@ describe('renderLocalAuthoritySearchView', () => {
   })
 
   it('flags local authorities as unavailable when the list could not be loaded', async () => {
-    invokeLocalAuthority.mockResolvedValue({
+    getLocalAuthorities.mockResolvedValue({
       data: [],
       _meta: { unavailable: true, reason: 'timeout' }
     })
@@ -77,7 +76,7 @@ describe('handleLocalAuthoritySearch', () => {
     handleLocalAuthoritySearch({ payload: { localAuthority }, yar }, h)
 
   beforeEach(() => {
-    invokeLocalAuthority.mockResolvedValue(laResult)
+    getLocalAuthorities.mockResolvedValue(laResult)
     yar.set.mockClear()
   })
 

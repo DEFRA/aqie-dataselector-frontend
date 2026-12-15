@@ -1,8 +1,6 @@
-import { config } from '~/src/config/config.js'
 import {
   getLocalAuthorityNames,
-  findLocalAuthority,
-  invokeLocalAuthority
+  findLocalAuthority
 } from '~/src/server/common/helpers/local-authorities.js'
 
 const laResult = {
@@ -42,18 +40,5 @@ describe('findLocalAuthority', () => {
 
   it('returns null when there is no data', () => {
     expect(findLocalAuthority(null, 'Leeds City Council')).toBeNull()
-  })
-})
-
-describe('invokeLocalAuthority', () => {
-  afterEach(() => jest.restoreAllMocks())
-
-  it('marks the list as unavailable when the LAQM credentials are not set', async () => {
-    jest.spyOn(config, 'get').mockReturnValue('')
-
-    await expect(invokeLocalAuthority()).resolves.toEqual({
-      data: [],
-      _meta: { unavailable: true, reason: 'missing-credentials' }
-    })
   })
 })
