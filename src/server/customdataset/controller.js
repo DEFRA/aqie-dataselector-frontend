@@ -27,6 +27,11 @@ import {
   handleLocationSelection
 } from '~/src/server/customdataset/selection-helpers.js'
 import { handleStationCountCalculation } from '~/src/server/customdataset/station-count-workflow.js'
+import {
+  LA_NO2_AVAILABLE_SESSION_KEY,
+  getLaDataSourceGroups,
+  resolveLaNo2DataAvailability
+} from '~/src/server/customdataset/la-data-source.js'
 
 const CUSTOMDATASET_VIEW = 'customdataset/index'
 const CUSTOMDATASET_PAGE_TITLE = englishNew.custom.heading
@@ -79,6 +84,7 @@ function clearAllSessionData(request) {
   request.yar.set('downloadDatasourceCategoryType', '')
   request.yar.set('downloadForceNearRealtimeOnly', false)
   request.yar.set('nearRealtimeStationCounts', [])
+  request.yar.set(LA_NO2_AVAILABLE_SESSION_KEY, false)
 }
 
 function handleClearPath(request, h, backUrl) {
@@ -92,6 +98,7 @@ function handleClearPath(request, h, backUrl) {
     selectedlocation: request.yar.get('selectedlocation'),
     stationcount: request.yar.get('nooflocation'),
     datasourceGroups: request.yar.get('datasourceGroups') || [],
+    laDataGroups: getLaDataSourceGroups(request),
     datasourceCategoryType: getDatasourceCategoryType(request),
     showLast7DaysWarning: false,
     last7DaysWarningText: LAST7DAYS_WARNING_TEXT,
@@ -164,6 +171,7 @@ function renderBothZeroView(request, h, backUrl) {
     selectedlocation: request.yar.get('selectedlocation'),
     stationcount: 0,
     datasourceGroups: request.yar.get('datasourceGroups') || [],
+    laDataGroups: getLaDataSourceGroups(request),
     datasourceCategoryType: getDatasourceCategoryType(request),
     showLast7DaysWarning: shouldShowLast7DaysDatasourceWarning(request),
     last7DaysWarningText: LAST7DAYS_WARNING_TEXT,
@@ -208,6 +216,7 @@ function renderCustomDatasetView(request, h, backUrl) {
     selectedlocation: request.yar.get('selectedlocation'),
     stationcount: request.yar.get('nooflocation'),
     datasourceGroups: request.yar.get('datasourceGroups') || [],
+    laDataGroups: getLaDataSourceGroups(request),
     datasourceCategoryType: getDatasourceCategoryType(request),
 
     showLast7DaysWarning,
@@ -237,6 +246,7 @@ function renderZoneNonAurnView(request, h, backUrl) {
     selectedlocation: request.yar.get('selectedlocation'),
     stationcount: 0,
     datasourceGroups: request.yar.get('datasourceGroups') || [],
+    laDataGroups: getLaDataSourceGroups(request),
     datasourceCategoryType: getDatasourceCategoryType(request),
     showLast7DaysWarning: false,
     last7DaysWarningText: LAST7DAYS_WARNING_TEXT,
@@ -273,6 +283,9 @@ export const customdatasetController = {
     handlePollutantsFromParams(request)
     handleTimePeriodSelection(request)
     handleLocationSelection(request)
+
+    // Re-check LA submitted NO2 data for the current selections
+    await resolveLaNo2DataAvailability(request)
 
     // apply download override for specific case: both categories + last 7 days
     setDownloadDatasourceOverrideForLast7Days(request)

@@ -109,8 +109,16 @@
           {% endif %}
         {% endfor %}
       {% else %}
-        {{texts.m}}
+        {% if not (laDataGroups and laDataGroups | length > 0) %}{{texts.m}}{% endif %}
       {% endif %}
+      {% for group in laDataGroups %}
+        <p class="govuk-body govuk-!-margin-bottom-1"><strong>{{ group.category }}</strong></p>
+        <ul class="govuk-list govuk-!-margin-bottom-2">
+          {% for network in group.networks %}
+            <li>{{ network }}</li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
     </dd>
     {% if selectedpollutant %}
     <dd class="govuk-summary-list__actions" id="data-source-action" hidden>

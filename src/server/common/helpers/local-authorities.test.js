@@ -1,0 +1,44 @@
+import {
+  getLocalAuthorityNames,
+  findLocalAuthority
+} from '~/src/server/common/helpers/local-authorities.js'
+
+const laResult = {
+  data: [
+    { 'Local Authority Name': 'Birmingham City Council', 'LA ID': 12 },
+    { 'Local Authority Name': 'Leeds City Council', 'LA ID': 34 },
+    { 'LA ID': 56 }
+  ]
+}
+
+describe('getLocalAuthorityNames', () => {
+  it('returns the names and skips entries without one', () => {
+    expect(getLocalAuthorityNames(laResult)).toEqual([
+      'Birmingham City Council',
+      'Leeds City Council'
+    ])
+  })
+
+  it('returns an empty list when there is no data', () => {
+    expect(getLocalAuthorityNames({ data: [] })).toEqual([])
+    expect(getLocalAuthorityNames(null)).toEqual([])
+  })
+})
+
+describe('findLocalAuthority', () => {
+  it('matches ignoring case and surrounding whitespace', () => {
+    expect(findLocalAuthority(laResult, '  leeds CITY council ')).toEqual(
+      laResult.data[1]
+    )
+  })
+
+  it('returns null for an unknown, empty or non-string name', () => {
+    expect(findLocalAuthority(laResult, 'Leed')).toBeNull()
+    expect(findLocalAuthority(laResult, '')).toBeNull()
+    expect(findLocalAuthority(laResult, undefined)).toBeNull()
+  })
+
+  it('returns null when there is no data', () => {
+    expect(findLocalAuthority(null, 'Leeds City Council')).toBeNull()
+  })
+})
