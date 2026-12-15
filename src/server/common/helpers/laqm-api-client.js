@@ -30,6 +30,7 @@ function toPathInteger(value, label) {
 }
 
 const LOCAL_AUTHORITIES_PATH = '/xapi/getLocalAuthorities/json'
+const BAD_PAYLOAD_REASON = 'bad-payload'
 
 let localAuthoritiesCache = { value: null, expiresAt: 0 }
 
@@ -78,7 +79,7 @@ async function laqmRequest(path, timeoutMs) {
     return { reason: 'non-200' }
   }
   if (!body || typeof body !== 'object') {
-    return { reason: 'bad-payload' }
+    return { reason: BAD_PAYLOAD_REASON }
   }
   return { body }
 }
@@ -113,13 +114,9 @@ export async function getLocalAuthorities() {
     LAQM_TIMEOUT_MS
   )
   if (!body || !Array.isArray(body.data)) {
-    logger.warn(
-      `LAQM local authorities unavailable: ${reason ?? 'bad-payload'}`
-    )
-    return (
-      localAuthoritiesCache.value ??
-      unavailableLocalAuthorities(reason ?? 'bad-payload')
-    )
+    const failure = reason ?? BAD_PAYLOAD_REASON
+    logger.warn(`LAQM local authorities unavailable: ${failure}`)
+    return localAuthoritiesCache.value ?? unavailableLocalAuthorities(failure)
   }
 
   logger.info(`LAQM local authorities received: ${body.data.length}`)
