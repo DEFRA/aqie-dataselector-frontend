@@ -168,7 +168,7 @@ When `LOCAL_AUTHORITY_JOURNEY_ENABLED` is `true`, `/search-location` becomes "Se
 
 The page also has a "Skip to map" link (when a maps URL is available, and only with JavaScript) and a link to <https://www.gov.uk/find-local-council>.
 
-The local authority names come from the LAQM portal, through `common/helpers/local-authorities.js`, which the Add location page uses too. If they cannot be loaded, the option shows a message and the town/postcode search still works. Without JavaScript the field is a plain `<select>`. With JavaScript, `application.js` upgrades it to the same autocomplete as the Add location page (`local-authority-autocomplete.js`: suggestions after 3 characters, with a short delay). When the flag is off, the page is unchanged.
+The local authority names come from the LAQM portal, through `getLocalAuthorities` in `common/helpers/laqm-api-client.js` (cached for 12 hours), which the Add location page uses too. If they cannot be loaded, the option shows a message and the town/postcode search still works. Without JavaScript the field is a plain `<select>`. With JavaScript, `application.js` upgrades it to the same autocomplete as the Add location page (`local-authority-autocomplete.js`: suggestions after 3 characters, with a short delay). When the flag is off, the page is unchanged.
 
 ## Using the graph: an accessibility guide
 
@@ -309,10 +309,11 @@ LOCAL_AUTHORITY_JOURNEY_ENABLED=true
 LOCAL_AUTHORITY_NO2_DATA_ENABLED=true
 
 # LAQM Portal API for the LA submitted NO2 data source (needs both local authority flags above).
-# LAQM_API_KEY is a secret: set it locally in .env or via the CDP secrets page, never commit it.
+# LAQMAPIKEY is a secret: set it locally in .env or via the CDP secrets page, never commit it.
+# The same credentials load the local authority list for the search pages.
 LAQM_API_BASE_URL=https://www.laqmportal.co.uk
-LAQM_API_PARTNER_ID=<partner id>
-LAQM_API_KEY=<api key>
+LAQMAPIPARTNERID=<partner id>
+LAQMAPIKEY=<api key>
 LAQM_DEFAULT_YEAR=2025
 LAQM_API_TIMEOUT_MS=15000
 ```

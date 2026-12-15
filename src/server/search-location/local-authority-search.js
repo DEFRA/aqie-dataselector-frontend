@@ -1,9 +1,9 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import {
-  invokeLocalAuthority,
   getLocalAuthorityNames,
   findLocalAuthority
 } from '~/src/server/common/helpers/local-authorities.js'
+import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
 
 const SEARCH_LOCATION_URL = '/search-location'
@@ -23,7 +23,7 @@ async function renderLocalAuthoritySearchView(
   h,
   { fullSearchQuery, hrefq, errors, errorMessage, searchType }
 ) {
-  const laResult = await invokeLocalAuthority()
+  const laResult = await getLocalAuthorities()
   const { localAuthorityParams } = english.searchLocation
 
   return h.view('search-location/local-authority', {
@@ -51,7 +51,7 @@ async function renderLocalAuthoritySearchView(
  * user is sent back to the search page with the local authority option chosen.
  */
 async function handleLocalAuthoritySearch(request, h) {
-  const laResult = await invokeLocalAuthority()
+  const laResult = await getLocalAuthorities()
   const localAuthority = findLocalAuthority(
     laResult,
     request.payload?.localAuthority

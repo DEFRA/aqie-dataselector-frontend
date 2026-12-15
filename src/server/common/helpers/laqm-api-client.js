@@ -1,4 +1,9 @@
 import { config } from '~/src/config/config.js'
+import {
+  LAQM_CACHE_TTL_MS,
+  LAQM_TIMEOUT_MS
+} from '~/src/server/common/constants/magic-numbers.js'
+import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { catchProxyFetchError } from '~/src/server/common/helpers/catch-proxy-fetch-error.js'
 import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
 
@@ -24,11 +29,26 @@ function toPathInteger(value, label) {
   return number
 }
 
-async function laqmGet(path) {
-  const { baseUrl, apiKey, partnerId, timeoutMs } = config.get('laqmApi')
+const LOCAL_AUTHORITIES_PATH = '/xapi/getLocalAuthorities/json'
+const BAD_PAYLOAD_REASON = 'bad-payload'
+
+let localAuthoritiesCache = { value: null, expiresAt: 0 }
+
+export function clearLocalAuthoritiesCache() {
+  localAuthoritiesCache = { value: null, expiresAt: 0 }
+}
+
+function isTimeoutError(error) {
+  const message = String(error?.message ?? '').toLowerCase()
+  return message.includes('abort') || message.includes('timeout')
+}
+
+// Resolves to { body } on success, or { reason } with why there is no body
+async function laqmRequest(path, timeoutMs) {
+  const { baseUrl, apiKey, partnerId } = config.get('laqmApi')
   if (!apiKey || !partnerId) {
-    logger.error('Missing LAQM API credentials (LAQM_API_KEY / PARTNER_ID)')
-    return null
+    logger.error('Missing LAQM API credentials (LAQMAPIKEY / LAQMAPIPARTNERID)')
+    return { reason: 'missing-credentials' }
   }
 
   const url = `${trimTrailingSlashes(baseUrl)}${path}`
@@ -52,8 +72,57 @@ async function laqmGet(path) {
   }
 
   const [statusOrError, body] = result
-  if (statusOrError instanceof Error || !body || typeof body !== 'object') {
-    return null
+  if (statusOrError instanceof Error || statusOrError?.message) {
+    return { reason: isTimeoutError(statusOrError) ? 'timeout' : 'error' }
+  }
+  if (statusOrError !== statusCodes.ok) {
+    return { reason: 'non-200' }
+  }
+  if (!body || typeof body !== 'object') {
+    return { reason: BAD_PAYLOAD_REASON }
+  }
+  return { body }
+}
+
+async function laqmGet(path) {
+  const { timeoutMs } = config.get('laqmApi')
+  const { body } = await laqmRequest(path, timeoutMs)
+  return body ?? null
+}
+
+function unavailableLocalAuthorities(reason) {
+  return { data: [], _meta: { unavailable: true, reason } }
+}
+
+/**
+ * The LAQM local authority list, cached for 12 hours. If the request fails it
+ * returns the cached list when there is one. Otherwise, or when the LAQM
+ * credentials are not set, it returns an empty list with `_meta.unavailable`
+ * set and the reason.
+ * @returns {Promise<{data: object[], _meta?: {unavailable: boolean, reason: string}}>}
+ */
+export async function getLocalAuthorities() {
+  if (
+    localAuthoritiesCache.value &&
+    Date.now() < localAuthoritiesCache.expiresAt
+  ) {
+    return localAuthoritiesCache.value
+  }
+
+  const { body, reason } = await laqmRequest(
+    LOCAL_AUTHORITIES_PATH,
+    LAQM_TIMEOUT_MS
+  )
+  if (!body || !Array.isArray(body.data)) {
+    const failure = reason ?? BAD_PAYLOAD_REASON
+    logger.warn(`LAQM local authorities unavailable: ${failure}`)
+    return localAuthoritiesCache.value ?? unavailableLocalAuthorities(failure)
+  }
+
+  logger.info(`LAQM local authorities received: ${body.data.length}`)
+  localAuthoritiesCache = {
+    value: body,
+    expiresAt: Date.now() + LAQM_CACHE_TTL_MS
   }
   return body
 }

@@ -10,10 +10,8 @@ import { englishNew } from '~/src/server/data/en/content_aurn.js'
 import { config } from '~/src/config/config.js'
 
 import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
-import {
-  invokeLocalAuthority,
-  getLocalAuthorityNames
-} from '~/src/server/common/helpers/local-authorities.js'
+import { getLocalAuthorityNames } from '~/src/server/common/helpers/local-authorities.js'
+import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
 import {
   isInternalNavigation,
   renderNotFound
@@ -910,7 +908,7 @@ export const locationaurnController = {
     }
 
     const [laResult, regionList, agglomerationList] = await Promise.all([
-      invokeLocalAuthority(),
+      getLocalAuthorities(),
       fetchRegionList(),
       fetchAgglomerationList()
     ])

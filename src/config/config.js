@@ -447,7 +447,7 @@ export const config = convict({
   },
   laqmApi: {
     baseUrl: {
-      doc: 'Base URL of the LAQM Portal API, used to check for local authority submitted NO2 data',
+      doc: 'Base URL of the LAQM Portal API, used for the local authority list and submitted NO2 data checks',
       format: String,
       default: 'https://www.laqmportal.co.uk',
       env: 'LAQM_API_BASE_URL'
@@ -456,14 +456,14 @@ export const config = convict({
       doc: 'Partner ID sent to the LAQM Portal API as X-API-PartnerId',
       format: String,
       default: '',
-      env: 'LAQM_API_PARTNER_ID'
+      env: 'LAQMAPIPARTNERID'
     },
     apiKey: {
       doc: 'API key sent to the LAQM Portal API as X-API-Key',
       format: String,
       default: '',
       sensitive: true,
-      env: 'LAQM_API_KEY'
+      env: 'LAQMAPIKEY'
     },
     defaultYear: {
       doc: 'Reporting year used to check LAQM data availability before a time period is selected',
@@ -477,18 +477,6 @@ export const config = convict({
       default: 15000,
       env: 'LAQM_API_TIMEOUT_MS'
     }
-  },
-  laqmAPIkey: {
-    doc: 'laqmAPIkey',
-    format: String,
-    default: 'LAQMAPIKEY',
-    env: 'LAQMAPIKEY'
-  },
-  laqmAPIPartnerId: {
-    doc: 'laqmAPIPartnerId',
-    format: String,
-    default: 'LAQMAPIPARTNERID',
-    env: 'LAQMAPIPARTNERID'
   }
 })
 
