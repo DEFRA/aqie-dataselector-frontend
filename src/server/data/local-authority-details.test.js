@@ -6,27 +6,22 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const GSS_CODE_PATTERN = /^[ENSW]\d{8}$/
 
 describe('local authority details', () => {
-  it('gives every council a slug, a GSS code, an https website and a centre the map accepts', () => {
-    const invalid = localAuthorityDetails
+  it('gives every GSS code a slug and a centre the map accepts', () => {
+    const invalid = Object.entries(localAuthorityDetails)
       .filter(
-        (la) =>
+        ([gssCode, la]) =>
+          !GSS_CODE_PATTERN.test(gssCode) ||
           !SLUG_PATTERN.test(la.slug) ||
-          !GSS_CODE_PATTERN.test(la.gssCode) ||
-          !la.website.startsWith('https://') ||
           nearbyStationsPayloadSchema.validate(la.centre).error
       )
-      .map((la) => la.name)
+      .map(([gssCode]) => gssCode)
 
     expect(invalid).toEqual([])
   })
 
-  it('has no duplicate slugs, GSS codes or names', () => {
-    const slugs = localAuthorityDetails.map((la) => la.slug)
-    const gssCodes = localAuthorityDetails.map((la) => la.gssCode)
-    const names = localAuthorityDetails.map((la) => la.name.toLowerCase())
+  it('has no duplicate slugs', () => {
+    const slugs = Object.values(localAuthorityDetails).map((la) => la.slug)
 
     expect(new Set(slugs).size).toBe(slugs.length)
-    expect(new Set(gssCodes).size).toBe(gssCodes.length)
-    expect(new Set(names).size).toBe(names.length)
   })
 })

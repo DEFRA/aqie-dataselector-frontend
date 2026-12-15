@@ -1,22 +1,23 @@
 /**
- * Regenerates src/server/data/local-authority-details.js, the GOV.UK slug,
- * ONS GSS code, website and map centre for every local authority in the LAQM
- * list.
+ * Regenerates src/server/data/local-authority-details.js, the URL slug and map
+ * centre for every local authority in the LAQM list, keyed by ONS GSS code.
+ * The council's name, LAQM ID and links are not stored: they come from LAQM
+ * when the page is shown.
  *
- * Usage: node scripts/build-local-authority-details.js <laqm-names.txt>
+ * Usage: node scripts/build-local-authority-details.js <laqm-local-authorities.json>
  *
- * The LAQM API only accepts requests from allowlisted addresses, so the names
- * are read from a file (one per line), e.g. the values of the local authority
- * dropdown on /search-location in an environment where LAQM is reachable.
+ * The input is the saved response of the LAQM getLocalAuthorities endpoint,
+ * which lists each council's "LA ONS ID". The endpoint needs the API key,
+ * partner ID and a custom User-Agent header, for example:
+ *   curl -A aqie-dataselector-frontend -H "X-API-Key: $LAQMAPIKEY" \
+ *     -H "X-API-PartnerId: $LAQMAPIPARTNERID" \
+ *     https://www.laqmportal.co.uk/xapi/getLocalAuthorities/json
  *
- * Sources, joined on the ONS GSS code wherever possible:
- * - GOV.UK "Find your local council" list: slug, website and GSS code.
- * - ONS Local Authority Districts (UK): a centre point for each GSS code.
- * LAQM names are matched to GOV.UK names, with NAME_OVERRIDES for the few that
- * differ by more than wording like "Council" or "London Borough of", and
- * GSS_OVERRIDES where GOV.UK has an out-of-date GSS code. WEBSITE_OVERRIDES
- * fixes out-of-date homepages. The script fails, listing them, if any LAQM name
- * can't be matched to a slug, website and centre.
+ * Sources, all joined on the GSS code:
+ * - GOV.UK "Find your local council" list: the slug.
+ * - ONS Local Authority Districts (UK): a centre point.
+ * GSS_OVERRIDES covers GOV.UK slugs whose GSS code ONS has since replaced. The
+ * script fails, listing them, if any LAQM council has no slug or centre.
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -36,24 +37,6 @@ const ONS_GSS_FIELD = 'LAD25CD'
 const COUNTY_TIER = '1'
 const COORDINATE_DECIMALS = 4
 
-// LAQM name -> GOV.UK slug, where normalising the names isn't enough.
-const NAME_OVERRIDES = {
-  'Armagh Banbridge and Craigavon District Council':
-    'armagh-banbridge-craigavon',
-  'Comhairle nan Eilean Siar (Formerly Western Isles Council)': 'eilean-siar',
-  'Corporation of the City of London': 'city-of-london',
-  'Derby City Council': 'derby',
-  'Isles of Scilly - Council of the': 'isles-of-scilly',
-  'Kingston-upon-Hull City Council': 'kingston-upon-hull',
-  'Lisburn City and Castlereagh District Council': 'lisburn-castlereagh',
-  'Neath & Port Talbot County Borough Council': 'neath-port-talbot',
-  'Rhondda-Cynon-Taff Council': 'rhondda-cynon-taff',
-  'Richmond - London Borough of': 'richmond-upon-thames',
-  'Southend Borough Council': 'southend-on-sea',
-  'St Albans District Council': 'st-albans',
-  'Swansea City and County Council': 'swansea'
-}
-
 // GOV.UK slug -> current ONS GSS code, where GOV.UK still has a code ONS has
 // since replaced after a boundary change or recoding.
 const GSS_OVERRIDES = {
@@ -67,48 +50,10 @@ const GSS_OVERRIDES = {
   somerset: 'E06000066'
 }
 
-// GOV.UK slug -> council website, where GOV.UK's homepage is out of date.
-const WEBSITE_OVERRIDES = {
-  'neath-port-talbot': 'https://www.npt.gov.uk/'
-}
-
-// Wording that varies between the two lists without changing which council it is.
-const GENERIC_WORDS = [
-  'london borough of',
-  'royal borough of',
-  'borough council of',
-  'borough of',
-  'county borough council',
-  'metropolitan borough council',
-  'metropolitan district council',
-  'metropolitan council',
-  'district council',
-  'borough council',
-  'city council',
-  'county council',
-  'council',
-  'city of',
-  'the'
-]
-const GENERIC_WORDS_PATTERN = new RegExp(
-  `\\b(${GENERIC_WORDS.join('|')})\\b`,
-  'g'
-)
-
 const outputPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../src/server/data/local-authority-details.js'
 )
-
-function normaliseName(name) {
-  return name
-    .toLowerCase()
-    .replaceAll('&', ' and ')
-    .replaceAll(/[^a-z0-9]+/g, ' ')
-    .replaceAll(GENERIC_WORDS_PATTERN, ' ')
-    .replaceAll(/\s+/g, ' ')
-    .trim()
-}
 
 /** Parses CSV with quoted fields, as published by local-links-manager. */
 function parseCsv(text) {
@@ -183,45 +128,24 @@ async function loadOnsCentres() {
   )
 }
 
-function matchCouncils(laqmNames, govukCouncils) {
-  const bySlug = new Map(govukCouncils.map((c) => [c.slug, c]))
-  const byNormalisedName = new Map()
-  for (const council of govukCouncils) {
-    const key = normaliseName(council.name)
-    byNormalisedName.set(key, [...(byNormalisedName.get(key) ?? []), council])
+/** The LAQM councils' GSS codes, from the saved getLocalAuthorities response. */
+async function loadLaqmCouncils(file) {
+  const body = JSON.parse(await readFile(file, 'utf8'))
+  const rows = Array.isArray(body) ? body : body.data
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error(`${file} has no local authorities in it`)
   }
-
-  const matched = []
-  const unmatched = []
-  for (const name of laqmNames) {
-    const overrideSlug = NAME_OVERRIDES[name]
-    const candidates = overrideSlug
-      ? [bySlug.get(overrideSlug)].filter(Boolean)
-      : (byNormalisedName.get(normaliseName(name)) ?? [])
-    if (candidates.length === 1) {
-      matched.push({ name, council: candidates[0] })
-    } else {
-      unmatched.push(name)
-    }
-  }
-  return { matched, unmatched }
-}
-
-/**
- * GOV.UK still lists some homepages as http://; every council site serves
- * https://, and most redirect http:// to it anyway.
- */
-function websiteFor(council) {
-  const website = WEBSITE_OVERRIDES[council.slug] ?? council.homepage_url
-  return website.replace(/^http:\/\//, 'https://')
+  return rows.map((row) => ({
+    name: row['Local Authority Name'],
+    gssCode: row['LA ONS ID']
+  }))
 }
 
 async function renderModule(details) {
   const source = `// Generated by scripts/build-local-authority-details.js - do not edit by hand.
-// name is the LAQM name; slug and website are from GOV.UK's "Find your local
-// council" list; gssCode is the ONS code for the council, the same as
-// postcodes.io's codes.admin_district; centre is from the ONS Local Authority
-// Districts (UK) dataset.
+// Keyed by the council's ONS GSS code, the same as the LAQM "LA ONS ID" and
+// postcodes.io's codes.admin_district. slug is from GOV.UK's "Find your local
+// council" list; centre is from the ONS Local Authority Districts (UK) dataset.
 export const localAuthorityDetails = ${JSON.stringify(details)}
 `
   const options = await prettier.resolveConfig(outputPath)
@@ -229,68 +153,59 @@ export const localAuthorityDetails = ${JSON.stringify(details)}
 }
 
 async function main() {
-  const [namesFile] = process.argv.slice(2)
-  if (!namesFile) {
+  const [laqmFile] = process.argv.slice(2)
+  if (!laqmFile) {
     throw new Error(
-      'Usage: node scripts/build-local-authority-details.js <laqm-names.txt>'
+      'Usage: node scripts/build-local-authority-details.js <laqm-local-authorities.json>'
     )
   }
 
-  const laqmNames = [
-    ...new Set(
-      (await readFile(namesFile, 'utf8'))
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-    )
-  ]
+  const laqmCouncils = await loadLaqmCouncils(laqmFile)
   const [govukCouncils, onsCentres] = await Promise.all([
     loadGovukCouncils(),
     loadOnsCentres()
   ])
+  const govukByGssCode = new Map(
+    govukCouncils.map((council) => [
+      GSS_OVERRIDES[council.slug] ?? council.gss,
+      council
+    ])
+  )
 
-  const { matched, unmatched } = matchCouncils(laqmNames, govukCouncils)
-  const problems = unmatched.map((name) => `No GOV.UK council for "${name}"`)
-
-  const details = matched
-    .map(({ name, council }) => {
-      const gssCode = GSS_OVERRIDES[council.slug] ?? council.gss
-      return {
-        name,
-        slug: council.slug,
-        gssCode,
-        website: websiteFor(council),
-        centre: onsCentres.get(gssCode) ?? null
-      }
-    })
-    .sort((a, b) => a.name.localeCompare(b.name))
-
-  for (const entry of details) {
-    if (!entry.centre) {
-      problems.push(
-        `No ONS centre point for "${entry.name}" (add to GSS_OVERRIDES)`
-      )
-    }
-    if (!entry.website) {
-      problems.push(`No website for "${entry.name}"`)
+  const problems = []
+  const details = {}
+  for (const { name, gssCode } of laqmCouncils.sort((a, b) =>
+    a.gssCode.localeCompare(b.gssCode)
+  )) {
+    const council = govukByGssCode.get(gssCode)
+    const centre = onsCentres.get(gssCode)
+    if (!council) {
+      problems.push(`No GOV.UK council for "${name}" (${gssCode})`)
+    } else if (!centre) {
+      problems.push(`No ONS centre point for "${name}" (${gssCode})`)
+    } else if (details[gssCode]) {
+      problems.push(`${gssCode} is listed more than once in LAQM ("${name}")`)
+    } else {
+      details[gssCode] = { slug: council.slug, centre }
     }
   }
-  const slugs = details.map((entry) => entry.slug)
+
+  const slugs = Object.values(details).map((entry) => entry.slug)
   for (const slug of new Set(slugs)) {
     if (slugs.indexOf(slug) !== slugs.lastIndexOf(slug)) {
-      problems.push(`More than one LAQM name matches GOV.UK slug "${slug}"`)
+      problems.push(`More than one LAQM council matches GOV.UK slug "${slug}"`)
     }
   }
 
   if (problems.length) {
     throw new Error(
-      `Fix these, usually with NAME_OVERRIDES or GSS_OVERRIDES:\n${problems.join('\n')}`
+      `Fix these, usually with GSS_OVERRIDES:\n${problems.join('\n')}`
     )
   }
 
   await writeFile(outputPath, await renderModule(details))
   process.stdout.write(
-    `Wrote ${details.length} local authorities to ${path.relative(process.cwd(), outputPath)}\n`
+    `Wrote ${Object.keys(details).length} local authorities to ${path.relative(process.cwd(), outputPath)}\n`
   )
 }
 
