@@ -1,7 +1,8 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import {
   getLocalAuthorityNames,
-  findLocalAuthority
+  findLocalAuthority,
+  getLocalAuthoritySlug
 } from '~/src/server/common/helpers/local-authorities.js'
 import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
@@ -48,7 +49,8 @@ async function renderLocalAuthoritySearchView(
 /**
  * Takes the user to the chosen local authority's page. Validation of a missing
  * or unknown local authority is not part of this journey yet, so for now the
- * user is sent back to the search page with the local authority option chosen.
+ * user is sent back to the search page with the local authority option chosen,
+ * as they are when we hold no page for the council.
  */
 async function handleLocalAuthoritySearch(request, h) {
   const laResult = await getLocalAuthorities()
@@ -56,16 +58,14 @@ async function handleLocalAuthoritySearch(request, h) {
     laResult,
     request.payload?.localAuthority
   )
-  const localAuthorityId = localAuthority?.['LA ID']
+  const slug = getLocalAuthoritySlug(localAuthority)
 
-  if (!localAuthorityId) {
+  if (!slug) {
     request.yar.set(SEARCH_TYPE_SESSION_KEY, SEARCH_TYPE_LOCAL_AUTHORITY)
     return h.redirect(SEARCH_LOCATION_URL)
   }
 
-  return h.redirect(
-    `${LOCAL_AUTHORITY_PAGE_URL}/${encodeURIComponent(localAuthorityId)}`
-  )
+  return h.redirect(`${LOCAL_AUTHORITY_PAGE_URL}/${slug}`)
 }
 
 export {

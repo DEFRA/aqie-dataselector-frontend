@@ -2,6 +2,7 @@ import {
   getLocalAuthorityNames,
   findLocalAuthority,
   findLocalAuthorityBySlug,
+  getLocalAuthoritySlug,
   toWebsiteUrl
 } from '~/src/server/common/helpers/local-authorities.js'
 
@@ -94,6 +95,20 @@ describe('findLocalAuthorityBySlug', () => {
     ).toBeNull()
     expect(findLocalAuthorityBySlug({ data: [] }, 'birmingham')).toBeNull()
     expect(findLocalAuthorityBySlug(null, 'birmingham')).toBeNull()
+  })
+})
+
+describe('getLocalAuthoritySlug', () => {
+  it("finds the slug from the record's GSS code", () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E08000025' })).toBe(
+      'birmingham'
+    )
+  })
+
+  it('returns null when there is no slug for the record', () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E99999999' })).toBeNull()
+    expect(getLocalAuthoritySlug({})).toBeNull()
+    expect(getLocalAuthoritySlug(null)).toBeNull()
   })
 })
 

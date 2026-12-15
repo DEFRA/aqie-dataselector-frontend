@@ -32,6 +32,16 @@ function findLocalAuthority(laResult, name) {
 }
 
 /**
+ * The landing page slug for a LAQM local authority record, found by its GSS
+ * code, or null when we hold no slug for it.
+ * @param {object|null|undefined} localAuthority an entry from the LAQM list
+ * @returns {string|null}
+ */
+function getLocalAuthoritySlug(localAuthority) {
+  return localAuthorityDetails[localAuthority?.['LA ONS ID']]?.slug ?? null
+}
+
+/**
  * A web address LAQM holds for a council, or null when it isn't one. The
  * councils type these in, so some are bare domains ("bexley.gov.uk") or text
  * such as "Missing" or "n/a".
@@ -84,5 +94,6 @@ export {
   getLocalAuthorityNames,
   findLocalAuthority,
   findLocalAuthorityBySlug,
+  getLocalAuthoritySlug,
   toWebsiteUrl
 }
