@@ -12,6 +12,7 @@ import { multiplelocations } from '~/src/server/multiplelocations/index.js'
 import { monitoringStation } from '~/src/server/monitoring-station/index.js'
 import { stationDetails } from '~/src/server/stationdetails/index.js'
 import { graphSummary } from '~/src/server/graph-summary/index.js'
+import { localAuthority } from '~/src/server/local-authority/index.js'
 import { stationDetailsNojs } from '~/src/server/stationDetailsNojs/index.js'
 import { stationSummary } from '~/src/server/station-summary/index.js'
 import { serveStaticFiles } from '~/src/server/common/helpers/serve-static-files.js'
@@ -82,6 +83,7 @@ export const router = {
         monitoringStation,
         stationDetails,
         graphSummary,
+        localAuthority,
         stationSummary,
         locationId,
         moj,
