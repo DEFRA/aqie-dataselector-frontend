@@ -7,7 +7,8 @@ jest.mock('~/src/server/data/en/content_aurn.js', () => ({
   englishNew: {
     hub: {
       pageTitle: 'Test Hub Page',
-      texts: 'Test hub page texts'
+      texts: 'Test hub page texts',
+      localAuthorityTexts: 'Test local authority hub page texts'
     }
   }
 }))
@@ -177,6 +178,28 @@ describe('hubController', () => {
       hubController.handler(mockRequest, mockH)
 
       expect(mockH.view.mock.calls[0][1].mapUrl).toBeNull()
+    })
+  })
+
+  describe('Local authority journey', () => {
+    afterEach(() => {
+      config.set('featureFlags.localAuthorityJourney', false)
+    })
+
+    it('should use the current hub texts while the feature flag is off', () => {
+      config.set('featureFlags.localAuthorityJourney', false)
+      hubController.handler(mockRequest, mockH)
+
+      expect(mockH.view.mock.calls[0][1].texts).toBe('Test hub page texts')
+    })
+
+    it('should use the local authority hub texts while the feature flag is on', () => {
+      config.set('featureFlags.localAuthorityJourney', true)
+      hubController.handler(mockRequest, mockH)
+
+      expect(mockH.view.mock.calls[0][1].texts).toBe(
+        'Test local authority hub page texts'
+      )
     })
   })
 

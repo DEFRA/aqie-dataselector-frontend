@@ -1,5 +1,12 @@
 const SERVICE_NAME = 'Get air pollution data'
 const problemtitle = 'There is a problem'
+const hubTexts = {
+  a: 'Find monitoring stations by location',
+  b: 'View and download data by town or postcode',
+  c: 'Create a custom dataset',
+  d: 'View and download data by pollutant, year and location',
+  e: 'Search on a map'
+}
 export const englishNew = {
   home: {
     pageTitle: SERVICE_NAME,
@@ -18,12 +25,13 @@ export const englishNew = {
     heading: 'Welcome to the Air Quality Hub',
     subheading: 'Explore air quality data and insights',
     buttonText: 'Get Started',
-    texts: {
-      a: 'Find monitoring stations by location',
-      b: 'View and download data by town or postcode',
-      c: 'Create a custom dataset',
-      d: 'View and download data by pollutant, year and location',
-      e: 'Search on a map'
+    texts: hubTexts,
+    // Used while featureFlags.localAuthorityJourney is on. The prototype has no
+    // description under this link, so b is empty
+    localAuthorityTexts: {
+      ...hubTexts,
+      a: 'Search by town, postcode or local authority',
+      b: ''
     }
   },
   custom: {

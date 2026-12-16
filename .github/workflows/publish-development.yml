@@ -1,0 +1,37 @@
+name: Publish Development
+
+on:
+  push:
+    branches:
+      - development
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+
+env:
+  AWS_REGION: eu-west-2
+  AWS_ACCOUNT_ID: "094954420758"
+
+concurrency:
+  group: publish-development
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: CDP-build-development-workflow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build action needs the tag history to work out the version
+
+      - name: Build and Publish
+        uses: DEFRA/cdp-build-action/build@main
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: true
+          prerelease-suffix: dev
+          push-dockerhub: false # public repo: stops dev builds moving the Docker Hub `latest` tag

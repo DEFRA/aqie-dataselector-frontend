@@ -89,7 +89,7 @@
   )}}
 {% endset %}
 
-<h2 id="airpollution-heading" class="govuk-heading-l govuk-!-margin-top-6 govuk-!-margin-bottom-2">Air pollution levels in {{selectedYear}}</h2>
+<h2 id="airpollution-heading" class="govuk-heading-l govuk-!-margin-top-6 govuk-!-margin-bottom-2">Air pollution summary: {{selectedYear}}</h2>
     
      
      
@@ -582,7 +582,7 @@
        function updateYear(year) {
     selyear = year;
     //document.getElementById('year-heading').textContent = `Download data for ${year}`;
-    document.getElementById('airpollution-heading').textContent = `Air pollution levels in ${year}`;
+    document.getElementById('airpollution-heading').textContent = `Air pollution summary: ${year}`;
     const currentDate = new Date();
     const formattedDate = `${currentDate.getDate()} ${currentDate.toLocaleString('default', { month: 'long' })}`;
     const currentYear = new Date().getFullYear();
@@ -621,7 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectedYearElement = document.getElementById('selectedYear');
     const selectedYear = selectedYearElement ? selectedYearElement.textContent : null;
       document.getElementById('year-heading').textContent = `Download data for ${selectedYear}`;
-    document.getElementById('airpollution-heading').textContent = `Air pollution levels in ${selectedYear}`;
+    document.getElementById('airpollution-heading').textContent = `Air pollution summary: ${selectedYear}`;
 
     
 });
