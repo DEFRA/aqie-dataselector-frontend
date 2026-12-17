@@ -1,9 +1,8 @@
 /**
  * Regenerates src/server/data/local-authority-details.js, the URL slug and map
  * centre and homepage for every local authority in the LAQM list, keyed by ONS
- * GSS code. The council's name, LAQM ID and links are not stored: they come
- * from LAQM when the page is shown. The homepage is only for councils whose
- * LAQM links are missing or not web addresses.
+ * GSS code. The council's name, LAQM ID and report links are not stored: they
+ * come from LAQM when the page is shown.
  *
  * Usage: node scripts/build-local-authority-details.js <laqm-local-authorities.json>
  *

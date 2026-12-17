@@ -64,9 +64,10 @@ function toWebsiteUrl(value) {
 
 /**
  * The landing page details for a GOV.UK local authority slug: the LAQM record,
- * found by GSS code, with the slug's map centre. The links are LAQM's, or the
- * council's homepage where LAQM has no web address for them. Null when the
- * slug isn't one we hold, or LAQM has no council with its GSS code.
+ * found by GSS code, with the slug's map centre and the council's homepage as
+ * its website. The reports link is LAQM's annual report address, or the
+ * homepage where LAQM has no web address for it. Null when the slug isn't one
+ * we hold, or LAQM has no council with its GSS code.
  * @param {{data?: object[]}|null|undefined} laResult the LAQM local authority list
  * @param {unknown} slug
  */
@@ -85,7 +86,7 @@ function findLocalAuthorityBySlug(laResult, slug) {
     laqmId: record['LA ID'],
     name: record['Local Authority Name'],
     centre,
-    website: toWebsiteUrl(record['General Air Quality Website']) ?? homepage,
+    website: homepage,
     reportsUrl: toWebsiteUrl(record['Annual Report Website']) ?? homepage
   }
 }
