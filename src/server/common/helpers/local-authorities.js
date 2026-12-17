@@ -69,7 +69,7 @@ function toWebsiteUrl(value) {
  * address for them. Null when the slug isn't one we hold, or LAQM has no
  * council with its GSS code.
  * @param {{data?: object[]}|null|undefined} laResult the LAQM local authority list
- * @param {unknown} slug
+ * @param {string} slug
  */
 function findLocalAuthorityBySlug(laResult, slug) {
   const gssCode = gssCodeBySlug.get(slug)
@@ -79,13 +79,9 @@ function findLocalAuthorityBySlug(laResult, slug) {
   if (!gssCode || !record) {
     return null
   }
-  const {
-    slug: knownSlug,
-    centre,
-    website: homepage
-  } = localAuthorityDetails[gssCode]
+  const { centre, website: homepage } = localAuthorityDetails[gssCode]
   return {
-    slug: knownSlug,
+    slug,
     gssCode,
     laqmId: record['LA ID'],
     name: record['Local Authority Name'],

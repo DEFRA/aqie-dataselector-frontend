@@ -64,7 +64,7 @@ const localAuthorityReportsController = {
 
     const { reports } = english.localAuthority
     return h.view('local-authority/reports', {
-      pageTitle: `${reports.pageTitle} for ${localAuthority.name}`,
+      pageTitle: `${reports.pageTitle}${reports.pageTitleFor}${localAuthority.name}`,
       localAuthority,
       content: reports,
       displayBacklink: true,

@@ -182,6 +182,7 @@ export const english = {
     airPollutionReports: 'Air pollution reports',
     reports: {
       pageTitle: 'Air pollution reports',
+      pageTitleFor: ' for ',
       introBefore: 'Reports from ',
       introAfter:
         ' about local air quality and the actions it is taking to improve it.',
