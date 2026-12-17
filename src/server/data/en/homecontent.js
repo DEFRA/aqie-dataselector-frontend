@@ -175,10 +175,9 @@ export const english = {
   },
   localAuthority: {
     viewMap: 'View map of nearby monitoring stations',
-    websiteTextBefore:
-      "For more information about what's being done about air pollution, go to the ",
-    websiteLink: 'website for this council',
-    websiteTextAfter: '.',
+    websiteTextBefore: 'Go to the ',
+    websiteLink: 'website for this local authority',
+    websiteTextAfter: ' to find out what it’s doing to reduce air pollution.',
     relatedInformation: 'Related information',
     airPollutionReports: 'Air pollution reports'
   },

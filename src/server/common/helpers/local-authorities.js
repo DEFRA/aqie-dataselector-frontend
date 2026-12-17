@@ -32,6 +32,16 @@ function findLocalAuthority(laResult, name) {
 }
 
 /**
+ * The landing page slug for a LAQM local authority record, found by its GSS
+ * code, or null when we hold no slug for it.
+ * @param {object|null|undefined} localAuthority an entry from the LAQM list
+ * @returns {string|null}
+ */
+function getLocalAuthoritySlug(localAuthority) {
+  return localAuthorityDetails[localAuthority?.['LA ONS ID']]?.slug ?? null
+}
+
+/**
  * A web address LAQM holds for a council, or null when it isn't one. The
  * councils type these in, so some are bare domains ("bexley.gov.uk") or text
  * such as "Missing" or "n/a".
@@ -54,9 +64,10 @@ function toWebsiteUrl(value) {
 
 /**
  * The landing page details for a GOV.UK local authority slug: the LAQM record,
- * found by GSS code, with the slug's map centre. The links are LAQM's, or the
- * council's homepage where LAQM has no web address for them. Null when the
- * slug isn't one we hold, or LAQM has no council with its GSS code.
+ * found by GSS code, with the slug's map centre and the council's homepage as
+ * its website. The reports link is LAQM's annual report address, or the
+ * homepage where LAQM has no web address for it. Null when the slug isn't one
+ * we hold, or LAQM has no council with its GSS code.
  * @param {{data?: object[]}|null|undefined} laResult the LAQM local authority list
  * @param {unknown} slug
  */
@@ -75,7 +86,7 @@ function findLocalAuthorityBySlug(laResult, slug) {
     laqmId: record['LA ID'],
     name: record['Local Authority Name'],
     centre,
-    website: toWebsiteUrl(record['General Air Quality Website']) ?? homepage,
+    website: homepage,
     reportsUrl: toWebsiteUrl(record['Annual Report Website']) ?? homepage
   }
 }
@@ -84,5 +95,6 @@ export {
   getLocalAuthorityNames,
   findLocalAuthority,
   findLocalAuthorityBySlug,
+  getLocalAuthoritySlug,
   toWebsiteUrl
 }

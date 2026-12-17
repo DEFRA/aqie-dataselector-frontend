@@ -2,6 +2,7 @@ import {
   getLocalAuthorityNames,
   findLocalAuthority,
   findLocalAuthorityBySlug,
+  getLocalAuthoritySlug,
   toWebsiteUrl
 } from '~/src/server/common/helpers/local-authorities.js'
 
@@ -50,7 +51,7 @@ describe('findLocalAuthorityBySlug', () => {
     'LA ID': 18,
     'Local Authority Name': 'Birmingham City Council',
     'LA ONS ID': 'E08000025',
-    'General Air Quality Website': 'bcc.example/air-quality',
+    'General Air Quality Website': 'https://bcc.example/air-quality',
     'Annual Report Website': 'https://bcc.example/reports'
   }
 
@@ -63,18 +64,17 @@ describe('findLocalAuthorityBySlug', () => {
       laqmId: 18,
       name: 'Birmingham City Council',
       centre: { lat: 52.484, lng: -1.8814 },
-      website: 'https://bcc.example/air-quality',
+      website: 'https://www.birmingham.gov.uk/',
       reportsUrl: 'https://bcc.example/reports'
     })
   })
 
-  it('falls back to the council homepage when LAQM has no web address', () => {
+  it('falls back to the council homepage for the reports link when LAQM has no web address', () => {
     const council = findLocalAuthorityBySlug(
       {
         data: [
           {
             ...birmingham,
-            'General Air Quality Website': 'Missing',
             'Annual Report Website': 'n/a'
           }
         ]
@@ -83,7 +83,6 @@ describe('findLocalAuthorityBySlug', () => {
     )
 
     expect(council).toMatchObject({
-      website: 'https://www.birmingham.gov.uk/',
       reportsUrl: 'https://www.birmingham.gov.uk/'
     })
   })
@@ -94,6 +93,20 @@ describe('findLocalAuthorityBySlug', () => {
     ).toBeNull()
     expect(findLocalAuthorityBySlug({ data: [] }, 'birmingham')).toBeNull()
     expect(findLocalAuthorityBySlug(null, 'birmingham')).toBeNull()
+  })
+})
+
+describe('getLocalAuthoritySlug', () => {
+  it("finds the slug from the record's GSS code", () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E08000025' })).toBe(
+      'birmingham'
+    )
+  })
+
+  it('returns null when there is no slug for the record', () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E99999999' })).toBeNull()
+    expect(getLocalAuthoritySlug({})).toBeNull()
+    expect(getLocalAuthoritySlug(null)).toBeNull()
   })
 })
 

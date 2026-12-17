@@ -87,7 +87,7 @@ describe('local authority page template', () => {
     const sentence = $('main p').first()
 
     expect(sentence.text().trim()).toBe(
-      "For more information about what's being done about air pollution, go to the website for this council."
+      'Go to the website for this local authority to find out what it’s doing to reduce air pollution.'
     )
     expect(sentence.find('a').attr('href')).toBe(
       'https://www.birmingham.gov.uk/'

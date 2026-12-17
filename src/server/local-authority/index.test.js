@@ -72,7 +72,7 @@ describe('local authority route', () => {
       pageTitle: 'Birmingham City Council',
       localAuthority: {
         name: 'Birmingham City Council',
-        website: 'https://www.birmingham.gov.uk/airquality',
+        website: 'https://www.birmingham.gov.uk/',
         centre: { lat: 52.484, lng: -1.8814 }
       },
       airPollutionReportsUrl: 'https://www.birmingham.gov.uk/asr',
