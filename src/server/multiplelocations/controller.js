@@ -10,7 +10,10 @@ import { config } from '~/src/config/config.js'
 import {
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_TOWN_OR_POSTCODE,
+  createSearchError,
+  resolveSearchType,
   renderLocalAuthoritySearchView,
+  renderSearchTypeError,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
 import {
@@ -124,9 +127,8 @@ function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
     return renderLocalAuthoritySearchView(ctx.h, {
       fullSearchQuery,
       hrefq: '/',
-      errors,
-      errorMessage,
-      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE
+      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE,
+      error: createSearchError('fullSearchQuery', errorMessage?.message?.text)
     })
   }
 
@@ -290,9 +292,15 @@ const multipleLocationsController = {
     try {
       if (
         config.get('featureFlags.localAuthorityJourney') &&
-        request.payload?.searchType === SEARCH_TYPE_LOCAL_AUTHORITY
+        request.method === 'post'
       ) {
-        return await handleLocalAuthoritySearch(request, h)
+        const searchType = resolveSearchType(request.payload)
+        if (searchType === SEARCH_TYPE_LOCAL_AUTHORITY) {
+          return await handleLocalAuthoritySearch(request, h)
+        }
+        if (!searchType) {
+          return await renderSearchTypeError(request, h)
+        }
       }
 
       h.state('js_enabled', 'false')

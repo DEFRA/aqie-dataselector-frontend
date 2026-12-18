@@ -91,7 +91,13 @@ export const english = {
         'Local authorities are not currently available. Search by town or postcode, or try again later.',
       skipToMap: 'Skip to map',
       findLocalAuthority: 'Find your local authority (local council)',
-      findLocalAuthorityUrl: 'https://www.gov.uk/find-local-council'
+      findLocalAuthorityUrl: 'https://www.gov.uk/find-local-council',
+      errorTitle: problemtitle,
+      errorSelectSearchType:
+        'Select if you want to search by town or postcode, or local authority',
+      errorEnterLocalAuthority: 'Enter a local authority',
+      errorSelectLocalAuthorityFromList:
+        'Select a local authority from the list'
     },
     errorText: {
       radios: {

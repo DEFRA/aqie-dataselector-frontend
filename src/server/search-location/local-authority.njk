@@ -3,28 +3,21 @@
 {% from "govuk/components/select/macro.njk" import govukSelect %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 
 {% block content %}
-{% set townChecked = searchType == 'town-or-postcode' or (searchType != 'local-authority' and (fullSearchQuery.value or errorMessage.message)) %}
+{# Without a choice, fall back to the town option when a query is being shown again #}
+{% set townChecked = searchType == 'town-or-postcode' or (not searchType and not error and fullSearchQuery.value) %}
+{% set fieldError = { text: error.text } if error else undefined %}
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">
 
-    {% if errors.list %}
-    <div class="govuk-error-summary" data-module="govuk-error-summary">
-      <div role="alert">
-        <h2 class="govuk-error-summary__title">
-          There is a problem
-        </h2>
-        <div class="govuk-error-summary__body">
-          <ul class="govuk-list govuk-error-summary__list">
-            <li>
-              <a href="#search-input">{{ errorMessage.message.text }}</a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
+    {% if error %}
+      {{ govukErrorSummary({
+        titleText: params.errorTitle,
+        errorList: [{ text: error.text, href: error.href }]
+      }) }}
     {% endif %}
 
     <h1 class="govuk-heading-l govuk-!-margin-bottom-4">{{ params.heading }}</h1>
@@ -36,12 +29,13 @@
         {{ govukInput({
           id: "search-input",
           name: "fullSearchQuery",
+          classes: "govuk-!-width-one-third",
           value: fullSearchQuery.value,
           label: {
             text: params.townOrPostcodeLabel,
             classes: "govuk-visually-hidden"
           },
-          errorMessage: errorMessage.message if errorMessage.message
+          errorMessage: fieldError if error.field == 'fullSearchQuery'
         }) }}
       {% endset %}
 
@@ -58,8 +52,9 @@
           {# Without JavaScript this stays a plain select; application.js upgrades it to an autocomplete #}
           {% set localAuthorityItems = [{ value: "", text: params.localAuthorityPlaceholder }] %}
           {% for name in localAuthorityNames %}
-            {% set localAuthorityItems = (localAuthorityItems.push({ value: name, text: name }), localAuthorityItems) %}
+            {% set localAuthorityItems = (localAuthorityItems.push({ value: name, text: name, selected: name == localAuthority }), localAuthorityItems) %}
           {% endfor %}
+          {# data-default-value keeps a typed name that isn't in the list for the autocomplete to show #}
           {{ govukSelect({
             id: "local-authority",
             name: "localAuthority",
@@ -68,13 +63,18 @@
               classes: "govuk-visually-hidden"
             },
             items: localAuthorityItems,
-            attributes: { "data-module": "local-authority-autocomplete" }
+            errorMessage: fieldError if error.field == 'localAuthority',
+            attributes: {
+              "data-module": "local-authority-autocomplete",
+              "data-default-value": localAuthority or ""
+            }
           }) }}
         {% endif %}
       {% endset %}
 
       {{ govukRadios({
         name: "searchType",
+        errorMessage: fieldError if error.field == 'searchType',
         fieldset: {
           legend: {
             text: params.legend,
