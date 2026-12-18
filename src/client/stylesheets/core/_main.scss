@@ -1070,6 +1070,12 @@ width: 100%;
     }
   }
 }
+// govuk-fieldset__legend comes later in govuk-frontend and sets the text
+// colour, so a legend styled as a hint would otherwise stay black
+.govuk-fieldset__legend.govuk-hint {
+  color: $govuk-secondary-text-colour;
+}
+
 .autocomplete__wrapper {
     position: relative;
   }

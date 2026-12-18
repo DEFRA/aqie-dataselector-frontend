@@ -117,17 +117,81 @@ describe('search location template with the local authority journey on', () => {
     expect($('input[value="town-or-postcode"]').attr('checked')).toBeUndefined()
   })
 
-  test('selects the town option and shows the error when the search was rejected', () => {
+  const errorFor = (field, text, href) => ({ error: { field, text, href } })
+
+  test('shows the town or postcode error against the town option', () => {
     const $ = render({
+      searchType: 'town-or-postcode',
       fullSearchQuery: { value: '' },
-      errors: { list: [{}] },
-      errorMessage: { message: { text: 'Enter a town or postcode' } }
+      ...errorFor(
+        'fullSearchQuery',
+        'Enter a town or postcode',
+        '#search-input'
+      )
     })
 
-    expect($('input[value="town-or-postcode"]').attr('checked')).toBeDefined()
+    expect($('title').text().trim()).toMatch(/^Error- /)
+    expect($('.govuk-error-summary__title').text().trim()).toBe(
+      'There is a problem'
+    )
     expect($('.govuk-error-summary a').attr('href')).toBe('#search-input')
-    expect($('.govuk-error-message').text()).toContain(
+    expect($('input[value="town-or-postcode"]').attr('checked')).toBeDefined()
+    expect($('#search-input').hasClass('govuk-input--error')).toBe(true)
+    expect($('#search-input-error').text()).toContain(
       'Enter a town or postcode'
     )
+    expect($('.govuk-error-message')).toHaveLength(1)
+  })
+
+  test('shows the local authority error against the local authority option, keeping the name', () => {
+    const $ = render({
+      searchType: 'local-authority',
+      localAuthority: 'Leed',
+      ...errorFor(
+        'localAuthority',
+        'Select a local authority from the list',
+        '#local-authority'
+      )
+    })
+    const select = $('#local-authority')
+
+    expect($('.govuk-error-summary a').attr('href')).toBe('#local-authority')
+    expect($('input[value="local-authority"]').attr('checked')).toBeDefined()
+    expect(select.hasClass('govuk-select--error')).toBe(true)
+    expect(select.attr('aria-describedby')).toContain('local-authority-error')
+    expect(select.attr('data-default-value')).toBe('Leed')
+    expect($('#local-authority-error').text()).toContain(
+      'Select a local authority from the list'
+    )
+  })
+
+  test('keeps a chosen local authority selected', () => {
+    const $ = render({
+      searchType: 'local-authority',
+      localAuthority: 'Leeds City Council'
+    })
+
+    expect($('#local-authority option:selected').text()).toBe(
+      'Leeds City Council'
+    )
+  })
+
+  test('shows the option error above the radios with neither selected', () => {
+    const $ = render({
+      fullSearchQuery: { value: 'Leeds' },
+      ...errorFor(
+        'searchType',
+        'Select if you want to search by town or postcode, or local authority',
+        '#searchType'
+      )
+    })
+
+    expect($('.govuk-error-summary a').attr('href')).toBe('#searchType')
+    expect($('#searchType').attr('type')).toBe('radio')
+    expect($('input[name="searchType"][checked]')).toHaveLength(0)
+    expect($('.govuk-form-group--error #searchType-error').text()).toContain(
+      'Select if you want to search by town or postcode, or local authority'
+    )
+    expect($('#search-input').val()).toBe('Leeds')
   })
 })

@@ -8,6 +8,7 @@ import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client
 import { getMapUrlIfEnabled } from '~/src/server/common/helpers/map-url.js'
 
 const SEARCH_LOCATION_URL = '/search-location'
+const SEARCH_LOCATION_BACK_URL = '/hubpage'
 const LOCAL_AUTHORITY_PAGE_URL = '/local-authority'
 
 // Values of the "Select one option" radios
@@ -15,6 +16,24 @@ const SEARCH_TYPE_TOWN_OR_POSTCODE = 'town-or-postcode'
 const SEARCH_TYPE_LOCAL_AUTHORITY = 'local-authority'
 // Keeps the chosen option across the redirect back to the search page
 const SEARCH_TYPE_SESSION_KEY = 'searchType'
+
+const SEARCH_ERROR_TARGETS = {
+  searchType: '#searchType',
+  fullSearchQuery: '#search-input',
+  localAuthority: '#local-authority'
+}
+
+const { localAuthorityParams } = english.searchLocation
+
+/**
+ * An error for the search page, shown in the error summary and inline against
+ * `field`.
+ * @param {keyof typeof SEARCH_ERROR_TARGETS} field
+ * @param {string} text
+ */
+function createSearchError(field, text) {
+  return { field, text, href: SEARCH_ERROR_TARGETS[field] }
+}
 
 const hasValue = (value) => typeof value === 'string' && value.trim() !== ''
 
@@ -50,10 +69,9 @@ function resolveSearchType(payload) {
  */
 async function renderLocalAuthoritySearchView(
   h,
-  { fullSearchQuery, hrefq, errors, errorMessage, searchType }
+  { fullSearchQuery, hrefq, searchType, localAuthority, error }
 ) {
   const laResult = await getLocalAuthorities()
-  const { localAuthorityParams } = english.searchLocation
 
   return h.view('search-location/local-authority', {
     pageTitle: localAuthorityParams.heading,
@@ -65,29 +83,68 @@ async function renderLocalAuthoritySearchView(
     displayBacklink: true,
     fullSearchQuery,
     hrefq,
-    errors,
-    errorMessage,
     searchType,
+    localAuthority,
+    error,
     localAuthorityNames: getLocalAuthorityNames(laResult),
     laqmUnavailable: Boolean(laResult?._meta?.unavailable),
     mapUrl: getMapUrlIfEnabled()
   })
 }
 
+/** Shows the search page again, asking the user to choose an option. */
+function renderSearchTypeError(request, h) {
+  return renderLocalAuthoritySearchView(h, {
+    fullSearchQuery: { value: request.payload?.fullSearchQuery },
+    localAuthority: request.payload?.localAuthority,
+    hrefq: SEARCH_LOCATION_BACK_URL,
+    error: createSearchError(
+      'searchType',
+      localAuthorityParams.errorSelectSearchType
+    )
+  })
+}
+
 /**
- * Takes the user to the chosen local authority's page. Validation of a missing
- * or unknown local authority is not part of this journey yet, so for now the
- * user is sent back to the search page with the local authority option chosen,
- * as they are when we hold no page for the council.
+ * Takes the user to the chosen local authority's page, or shows the search
+ * page again with an error when none, or an unknown one, was chosen. When the
+ * list could not be loaded the page shows that instead of an error.
  */
 async function handleLocalAuthoritySearch(request, h) {
+  const name = request.payload?.localAuthority
   const laResult = await getLocalAuthorities()
-  const localAuthority = findLocalAuthority(
-    laResult,
-    request.payload?.localAuthority
-  )
-  const slug = getLocalAuthoritySlug(localAuthority)
+  const renderAgain = (error) =>
+    renderLocalAuthoritySearchView(h, {
+      hrefq: SEARCH_LOCATION_BACK_URL,
+      searchType: SEARCH_TYPE_LOCAL_AUTHORITY,
+      localAuthority: name,
+      error
+    })
 
+  if (laResult?._meta?.unavailable) {
+    return renderAgain()
+  }
+  if (!hasValue(name)) {
+    return renderAgain(
+      createSearchError(
+        'localAuthority',
+        localAuthorityParams.errorEnterLocalAuthority
+      )
+    )
+  }
+
+  const localAuthority = findLocalAuthority(laResult, name)
+  if (!localAuthority) {
+    return renderAgain(
+      createSearchError(
+        'localAuthority',
+        localAuthorityParams.errorSelectLocalAuthorityFromList
+      )
+    )
+  }
+
+  // A council in the LAQM list we hold no page for
+  const slug = getLocalAuthoritySlug(localAuthority)
   if (!slug) {
     request.yar.set(SEARCH_TYPE_SESSION_KEY, SEARCH_TYPE_LOCAL_AUTHORITY)
     return h.redirect(SEARCH_LOCATION_URL)
@@ -100,7 +157,9 @@ export {
   SEARCH_TYPE_TOWN_OR_POSTCODE,
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_SESSION_KEY,
+  createSearchError,
   resolveSearchType,
   renderLocalAuthoritySearchView,
+  renderSearchTypeError,
   handleLocalAuthoritySearch
 }

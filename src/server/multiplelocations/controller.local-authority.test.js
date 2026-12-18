@@ -2,6 +2,7 @@ import { multipleLocationsController } from '~/src/server/multiplelocations/cont
 import { config } from '~/src/config/config.js'
 import {
   renderLocalAuthoritySearchView,
+  renderSearchTypeError,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
 
@@ -12,6 +13,7 @@ jest.mock('~/src/server/search-location/local-authority-search.js', () => ({
   ...jest.requireActual(
     '~/src/server/search-location/local-authority-search.js'
   ),
+  renderSearchTypeError: jest.fn().mockResolvedValue('search-type-error'),
   renderLocalAuthoritySearchView: jest.fn().mockResolvedValue('la-view'),
   handleLocalAuthoritySearch: jest.fn().mockResolvedValue('la-redirect')
 }))
@@ -61,14 +63,23 @@ describe('multipleLocationsController with the local authority journey on', () =
     expect(handleLocalAuthoritySearch).toHaveBeenCalledWith(request, h)
   })
 
+  it('asks the user to choose an option when none was chosen and nothing entered', async () => {
+    const request = buildRequest({ fullSearchQuery: '', localAuthority: '' })
+
+    const result = await multipleLocationsController.handler(request, h)
+
+    expect(renderSearchTypeError).toHaveBeenCalledWith(request, h)
+    expect(handleLocalAuthoritySearch).not.toHaveBeenCalled()
+    expect(result).toBe('search-type-error')
+  })
+
   it('does not check the option on the way back from a station page', async () => {
-    const request = buildRequest(
-      { localAuthority: 'Leeds City Council' },
-      'get'
-    )
+    store.fullSearchQuery = { value: 'Leeds' }
+    const request = buildRequest(undefined, 'get')
 
     await multipleLocationsController.handler(request, h)
 
+    expect(renderSearchTypeError).not.toHaveBeenCalled()
     expect(handleLocalAuthoritySearch).not.toHaveBeenCalled()
   })
 
@@ -84,7 +95,14 @@ describe('multipleLocationsController with the local authority journey on', () =
     expect(handleLocalAuthoritySearch).not.toHaveBeenCalled()
     expect(renderLocalAuthoritySearchView).toHaveBeenCalledWith(
       h,
-      expect.objectContaining({ hrefq: '/', searchType: 'town-or-postcode' })
+      expect.objectContaining({
+        hrefq: '/',
+        searchType: 'town-or-postcode',
+        error: expect.objectContaining({
+          field: 'fullSearchQuery',
+          href: '#search-input'
+        })
+      })
     )
     expect(result).toBe('la-view')
   })
