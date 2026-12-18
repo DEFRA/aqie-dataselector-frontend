@@ -34,7 +34,9 @@ export const homeController = {
       },
       buttontxt: home.buttonText,
       subheading: home.subheading,
-      links: home.links
+      links: home.links,
+      showWarning: config.get('featureFlags.showWarning'),
+      warningText: config.get('featureFlags.warningText')
     })
   }
 }
