@@ -1,6 +1,7 @@
 const MIN_QUERY_LENGTH = 3
 const SOURCE_DELAY_MS = 1000
 const MENU_CLOSE_DELAY_MS = 50
+const ARIA_DESCRIBEDBY = 'aria-describedby'
 
 /**
  * Autocomplete behaviour shared by every local authority field: suggestions
@@ -80,8 +81,8 @@ function mountLocalAuthorityAutocomplete({
 
   const input = container.querySelector(`#${id}`)
   if (input && describedBy) {
-    const ids = [input.getAttribute('aria-describedby'), describedBy]
-    input.setAttribute('aria-describedby', ids.filter(Boolean).join(' '))
+    const ids = [input.getAttribute(ARIA_DESCRIBEDBY), describedBy]
+    input.setAttribute(ARIA_DESCRIBEDBY, ids.filter(Boolean).join(' '))
   }
 
   input?.addEventListener('input', () => {
@@ -113,7 +114,7 @@ function enhanceLocalAuthoritySelect(select) {
   const container = document.createElement('div')
   container.className = 'govuk-body'
   const { id, name, value } = select
-  const describedBy = select.getAttribute('aria-describedby') ?? undefined
+  const describedBy = select.getAttribute(ARIA_DESCRIBEDBY) ?? undefined
   select.replaceWith(container)
 
   return mountLocalAuthorityAutocomplete({
