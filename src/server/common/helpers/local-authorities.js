@@ -65,11 +65,11 @@ function toWebsiteUrl(value) {
 /**
  * The landing page details for a GOV.UK local authority slug: the LAQM record,
  * found by GSS code, with the slug's map centre and the council's homepage as
- * its website. The reports link is LAQM's annual report address, or the
- * homepage where LAQM has no web address for it. Null when the slug isn't one
- * we hold, or LAQM has no council with its GSS code.
+ * its website. The report links are LAQM's, or null where it has no web
+ * address for them. Null when the slug isn't one we hold, or LAQM has no
+ * council with its GSS code.
  * @param {{data?: object[]}|null|undefined} laResult the LAQM local authority list
- * @param {unknown} slug
+ * @param {string} slug
  */
 function findLocalAuthorityBySlug(laResult, slug) {
   const gssCode = gssCodeBySlug.get(slug)
@@ -87,7 +87,8 @@ function findLocalAuthorityBySlug(laResult, slug) {
     name: record['Local Authority Name'],
     centre,
     website: homepage,
-    reportsUrl: toWebsiteUrl(record['Annual Report Website']) ?? homepage
+    annualReportUrl: toWebsiteUrl(record['Annual Report Website']),
+    aqapUrl: toWebsiteUrl(record['AQAP Website'])
   }
 }
 

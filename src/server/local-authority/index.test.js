@@ -12,7 +12,8 @@ const birmingham = {
   'Local Authority Name': 'Birmingham City Council',
   'LA ONS ID': 'E08000025',
   'General Air Quality Website': 'https://www.birmingham.gov.uk/airquality',
-  'Annual Report Website': 'https://www.birmingham.gov.uk/asr'
+  'Annual Report Website': 'https://www.birmingham.gov.uk/asr',
+  'AQAP Website': 'https://www.birmingham.gov.uk/aqap'
 }
 
 const FLAGS = [
@@ -75,7 +76,8 @@ describe('local authority route', () => {
         website: 'https://www.birmingham.gov.uk/',
         centre: { lat: 52.484, lng: -1.8814 }
       },
-      airPollutionReportsUrl: 'https://www.birmingham.gov.uk/asr',
+      airPollutionReportsUrl:
+        '/local-authority/birmingham/air-pollution-reports',
       mapViewUrl: '/map/view',
       displayBacklink: true,
       hrefq: '/search-location'
@@ -126,6 +128,55 @@ describe('local authority route', () => {
     expect(response.statusCode).toBe(404)
     expect(response.result.template).toBe('error/index')
     expect(session.has('searchType')).toBe(false)
+  })
+
+  describe('air pollution reports page', () => {
+    const url = '/local-authority/birmingham/air-pollution-reports'
+
+    it("renders the council's report links, with Back to the council page", async () => {
+      const response = await server.inject(url)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.result.template).toBe('local-authority/reports')
+      expect(response.result.context).toMatchObject({
+        pageTitle: 'Air pollution reports for Birmingham City Council',
+        localAuthority: {
+          name: 'Birmingham City Council',
+          annualReportUrl: 'https://www.birmingham.gov.uk/asr',
+          aqapUrl: 'https://www.birmingham.gov.uk/aqap'
+        },
+        displayBacklink: true,
+        backLinkText: 'Back to Birmingham City Council',
+        hrefq: '/local-authority/birmingham'
+      })
+    })
+
+    it('shows the service problem page when LAQM is unavailable', async () => {
+      getLocalAuthorities.mockResolvedValue({
+        data: [],
+        _meta: { unavailable: true, reason: 'timeout' }
+      })
+
+      const response = await server.inject(url)
+
+      expect(response.statusCode).toBe(503)
+    })
+
+    it.each([
+      [
+        'an unknown slug',
+        '/local-authority/not-a-council/air-pollution-reports'
+      ],
+      [
+        'a malformed slug',
+        '/local-authority/Birmingham%20City/air-pollution-reports'
+      ]
+    ])('shows the not found page for %s', async (_label, badUrl) => {
+      const response = await server.inject(badUrl)
+
+      expect(response.statusCode).toBe(404)
+      expect(response.result.template).toBe('error/index')
+    })
   })
 
   it('is not registered while the local authority journey is off', async () => {
