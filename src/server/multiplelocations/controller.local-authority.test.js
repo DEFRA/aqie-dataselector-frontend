@@ -9,8 +9,9 @@ jest.mock('~/src/config/config.js', () => ({
   config: { get: jest.fn() }
 }))
 jest.mock('~/src/server/search-location/local-authority-search.js', () => ({
-  SEARCH_TYPE_LOCAL_AUTHORITY: 'local-authority',
-  SEARCH_TYPE_TOWN_OR_POSTCODE: 'town-or-postcode',
+  ...jest.requireActual(
+    '~/src/server/search-location/local-authority-search.js'
+  ),
   renderLocalAuthoritySearchView: jest.fn().mockResolvedValue('la-view'),
   handleLocalAuthoritySearch: jest.fn().mockResolvedValue('la-redirect')
 }))
@@ -20,7 +21,8 @@ jest.mock('~/src/server/common/helpers/api-client.js', () => ({
 
 describe('multipleLocationsController with the local authority journey on', () => {
   const store = {}
-  const buildRequest = (payload) => ({
+  const buildRequest = (payload, method = 'post') => ({
+    method,
     payload,
     yar: {
       get: jest.fn((key) => store[key]),
@@ -32,6 +34,7 @@ describe('multipleLocationsController with the local authority journey on', () =
   const h = { state: jest.fn(), view: jest.fn(), redirect: jest.fn() }
 
   beforeEach(() => {
+    jest.clearAllMocks()
     Object.keys(store).forEach((key) => delete store[key])
     config.get.mockImplementation(
       (key) => key === 'featureFlags.localAuthorityJourney'
@@ -45,6 +48,28 @@ describe('multipleLocationsController with the local authority journey on', () =
 
     expect(handleLocalAuthoritySearch).toHaveBeenCalledWith(request, h)
     expect(result).toBe('la-redirect')
+  })
+
+  it('hands a local authority chosen without its option to the local authority search', async () => {
+    const request = buildRequest({
+      fullSearchQuery: '',
+      localAuthority: 'Leeds City Council'
+    })
+
+    await multipleLocationsController.handler(request, h)
+
+    expect(handleLocalAuthoritySearch).toHaveBeenCalledWith(request, h)
+  })
+
+  it('does not check the option on the way back from a station page', async () => {
+    const request = buildRequest(
+      { localAuthority: 'Leeds City Council' },
+      'get'
+    )
+
+    await multipleLocationsController.handler(request, h)
+
+    expect(handleLocalAuthoritySearch).not.toHaveBeenCalled()
   })
 
   it('re-renders the local authority search page when the town or postcode is empty', async () => {

@@ -10,6 +10,7 @@ import { config } from '~/src/config/config.js'
 import {
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_TOWN_OR_POSTCODE,
+  resolveSearchType,
   renderLocalAuthoritySearchView,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
@@ -288,9 +289,11 @@ function syncSearchSession(request) {
 const multipleLocationsController = {
   handler: async (request, h) => {
     try {
+      // GET is the way back from a station page, so has no form to check
       if (
         config.get('featureFlags.localAuthorityJourney') &&
-        request.payload?.searchType === SEARCH_TYPE_LOCAL_AUTHORITY
+        request.method === 'post' &&
+        resolveSearchType(request.payload) === SEARCH_TYPE_LOCAL_AUTHORITY
       ) {
         return await handleLocalAuthoritySearch(request, h)
       }

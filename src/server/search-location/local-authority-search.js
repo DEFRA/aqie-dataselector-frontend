@@ -16,6 +16,34 @@ const SEARCH_TYPE_LOCAL_AUTHORITY = 'local-authority'
 // Keeps the chosen option across the redirect back to the search page
 const SEARCH_TYPE_SESSION_KEY = 'searchType'
 
+const hasValue = (value) => typeof value === 'string' && value.trim() !== ''
+
+/**
+ * The search option the user chose. Without JavaScript both options' fields
+ * are shown, so a user can fill one in without choosing its option; that
+ * field's option is used. Null when there is no way to tell.
+ * @param {object|null|undefined} payload
+ * @returns {string|null}
+ */
+function resolveSearchType(payload) {
+  const searchType = payload?.searchType
+  if (
+    searchType === SEARCH_TYPE_TOWN_OR_POSTCODE ||
+    searchType === SEARCH_TYPE_LOCAL_AUTHORITY
+  ) {
+    return searchType
+  }
+
+  const hasTownOrPostcode = hasValue(payload?.fullSearchQuery)
+  const hasLocalAuthority = hasValue(payload?.localAuthority)
+  if (hasTownOrPostcode === hasLocalAuthority) {
+    return null
+  }
+  return hasTownOrPostcode
+    ? SEARCH_TYPE_TOWN_OR_POSTCODE
+    : SEARCH_TYPE_LOCAL_AUTHORITY
+}
+
 /**
  * Renders the search page with the town/postcode and local authority options,
  * used while featureFlags.localAuthorityJourney is on.
@@ -72,6 +100,7 @@ export {
   SEARCH_TYPE_TOWN_OR_POSTCODE,
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_SESSION_KEY,
+  resolveSearchType,
   renderLocalAuthoritySearchView,
   handleLocalAuthoritySearch
 }

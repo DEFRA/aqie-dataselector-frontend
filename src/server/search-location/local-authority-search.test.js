@@ -1,6 +1,7 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import {
   renderLocalAuthoritySearchView,
+  resolveSearchType,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
 import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
@@ -83,6 +84,36 @@ describe('renderLocalAuthoritySearchView', () => {
         laqmUnavailable: true
       })
     )
+  })
+})
+
+describe('resolveSearchType', () => {
+  it.each([
+    ['the chosen option', { searchType: 'local-authority' }, 'local-authority'],
+    [
+      'the local authority option when only a local authority was chosen',
+      { fullSearchQuery: '', localAuthority: 'Leeds City Council' },
+      'local-authority'
+    ],
+    [
+      'the town option when only a town was entered',
+      { fullSearchQuery: 'Leeds', localAuthority: '' },
+      'town-or-postcode'
+    ],
+    [
+      'nothing when neither was filled in',
+      { fullSearchQuery: ' ', localAuthority: '' },
+      null
+    ],
+    [
+      'nothing when both were filled in',
+      { fullSearchQuery: 'Leeds', localAuthority: 'Leeds City Council' },
+      null
+    ],
+    ['nothing for an unknown option', { searchType: 'other' }, null],
+    ['nothing without a payload', undefined, null]
+  ])('returns %s', (_, payload, expected) => {
+    expect(resolveSearchType(payload)).toBe(expected)
   })
 })
 
