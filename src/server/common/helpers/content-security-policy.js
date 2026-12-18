@@ -6,8 +6,9 @@ import { config } from '~/src/config/config.js'
 import { cspDirectives } from '~/src/server/common/constants/csp-directives.js'
 import { getMapsFrontEndBaseUrl } from '~/src/server/common/helpers/map-url.js'
 
-// The station page's "View map of nearby monitoring stations" form posts to
-// aqie-maps-frontend, unless the map is served by the dataselector itself
+// The station and local authority pages' "View map of nearby monitoring
+// stations" forms post to aqie-maps-frontend, unless the map is served by the
+// dataselector itself
 const mapsFrontEndUrl = config.get('featureFlags.mapInDataselector')
   ? null
   : getMapsFrontEndBaseUrl()

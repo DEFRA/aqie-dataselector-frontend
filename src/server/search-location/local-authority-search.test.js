@@ -15,8 +15,21 @@ jest.mock('~/src/server/common/helpers/map-url.js', () => ({
 
 const laResult = {
   data: [
-    { 'Local Authority Name': 'Birmingham City Council', 'LA ID': 'A/1' },
-    { 'Local Authority Name': 'Leeds City Council', 'LA ID': 'B2' }
+    {
+      'Local Authority Name': 'Birmingham City Council',
+      'LA ID': 18,
+      'LA ONS ID': 'E08000025'
+    },
+    {
+      'Local Authority Name': 'Leeds City Council',
+      'LA ID': 91,
+      'LA ONS ID': 'E08000035'
+    },
+    {
+      'Local Authority Name': 'Not In Our Data Council',
+      'LA ID': 999,
+      'LA ONS ID': 'E99999999'
+    }
   ]
 }
 
@@ -45,7 +58,11 @@ describe('renderLocalAuthoritySearchView', () => {
       errors: undefined,
       errorMessage: undefined,
       searchType: undefined,
-      localAuthorityNames: ['Birmingham City Council', 'Leeds City Council'],
+      localAuthorityNames: [
+        'Birmingham City Council',
+        'Leeds City Council',
+        'Not In Our Data Council'
+      ],
       laqmUnavailable: false,
       mapUrl: '/map'
     })
@@ -83,14 +100,15 @@ describe('handleLocalAuthoritySearch', () => {
   it('redirects to the chosen local authority page', async () => {
     await search('leeds city council')
 
-    expect(h.redirect).toHaveBeenCalledWith('/local-authority/B2')
+    expect(h.redirect).toHaveBeenCalledWith('/local-authority/leeds')
     expect(yar.set).not.toHaveBeenCalled()
   })
 
-  it('encodes the local authority ID in the path', async () => {
-    await search('Birmingham City Council')
+  it('sends the user back to the search page when we hold no page for the council', async () => {
+    await search('Not In Our Data Council')
 
-    expect(h.redirect).toHaveBeenCalledWith('/local-authority/A%2F1')
+    expect(yar.set).toHaveBeenCalledWith('searchType', 'local-authority')
+    expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })
 
   it('sends the user back to the search page when the name is not a local authority', async () => {

@@ -173,6 +173,14 @@ export const english = {
       c: 'try searching again'
     }
   },
+  localAuthority: {
+    viewMap: 'View map of nearby monitoring stations',
+    websiteTextBefore: 'Go to the ',
+    websiteLink: 'website for this local authority',
+    websiteTextAfter: ' to find out what it’s doing to reduce air pollution.',
+    relatedInformation: 'Related information',
+    airPollutionReports: 'Air pollution reports'
+  },
   monitoringStation: {
     pageTitle: 'Monitoring stations',
     title: {

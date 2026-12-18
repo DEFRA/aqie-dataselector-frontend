@@ -1,6 +1,9 @@
 import {
   getLocalAuthorityNames,
-  findLocalAuthority
+  findLocalAuthority,
+  findLocalAuthorityBySlug,
+  getLocalAuthoritySlug,
+  toWebsiteUrl
 } from '~/src/server/common/helpers/local-authorities.js'
 
 const laResult = {
@@ -40,5 +43,91 @@ describe('findLocalAuthority', () => {
 
   it('returns null when there is no data', () => {
     expect(findLocalAuthority(null, 'Leeds City Council')).toBeNull()
+  })
+})
+
+describe('findLocalAuthorityBySlug', () => {
+  const birmingham = {
+    'LA ID': 18,
+    'Local Authority Name': 'Birmingham City Council',
+    'LA ONS ID': 'E08000025',
+    'General Air Quality Website': 'https://bcc.example/air-quality',
+    'Annual Report Website': 'https://bcc.example/reports'
+  }
+
+  it('joins the LAQM record, found by GSS code, with the slug and map centre', () => {
+    expect(
+      findLocalAuthorityBySlug({ data: [birmingham] }, 'birmingham')
+    ).toEqual({
+      slug: 'birmingham',
+      gssCode: 'E08000025',
+      laqmId: 18,
+      name: 'Birmingham City Council',
+      centre: { lat: 52.484, lng: -1.8814 },
+      website: 'https://www.birmingham.gov.uk/',
+      reportsUrl: 'https://bcc.example/reports'
+    })
+  })
+
+  it('falls back to the council homepage for the reports link when LAQM has no web address', () => {
+    const council = findLocalAuthorityBySlug(
+      {
+        data: [
+          {
+            ...birmingham,
+            'Annual Report Website': 'n/a'
+          }
+        ]
+      },
+      'birmingham'
+    )
+
+    expect(council).toMatchObject({
+      reportsUrl: 'https://www.birmingham.gov.uk/'
+    })
+  })
+
+  it('returns null for an unknown slug or a council LAQM does not list', () => {
+    expect(
+      findLocalAuthorityBySlug({ data: [birmingham] }, 'nowhere')
+    ).toBeNull()
+    expect(findLocalAuthorityBySlug({ data: [] }, 'birmingham')).toBeNull()
+    expect(findLocalAuthorityBySlug(null, 'birmingham')).toBeNull()
+  })
+})
+
+describe('getLocalAuthoritySlug', () => {
+  it("finds the slug from the record's GSS code", () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E08000025' })).toBe(
+      'birmingham'
+    )
+  })
+
+  it('returns null when there is no slug for the record', () => {
+    expect(getLocalAuthoritySlug({ 'LA ONS ID': 'E99999999' })).toBeNull()
+    expect(getLocalAuthoritySlug({})).toBeNull()
+    expect(getLocalAuthoritySlug(null)).toBeNull()
+  })
+})
+
+describe('toWebsiteUrl', () => {
+  it.each([
+    ['https://example.gov.uk/air', 'https://example.gov.uk/air'],
+    ['  http://example.gov.uk  ', 'http://example.gov.uk'],
+    ['bexley.gov.uk', 'https://bexley.gov.uk'],
+    ['www.example.gov.uk/air-quality', 'https://www.example.gov.uk/air-quality']
+  ])('keeps or completes the address %s', (value, expected) => {
+    expect(toWebsiteUrl(value)).toBe(expected)
+  })
+
+  it.each([
+    'Missing',
+    'n/a',
+    'This is due to be updated shortly.',
+    'javascript:alert(1)',
+    '',
+    null
+  ])('drops %s', (value) => {
+    expect(toWebsiteUrl(value)).toBeNull()
   })
 })
