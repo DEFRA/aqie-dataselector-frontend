@@ -99,7 +99,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   {% if displayBacklink %}
   <div class='top-nav'>  
     {{ govukBackLink({
-    text: "Back",
+    text: backLinkText or "Back",
     href: hrefq
   }) }}
   </div>
