@@ -35,7 +35,8 @@ const render = (context = {}) =>
       localAuthority,
       content: english.localAuthority,
       mapViewUrl: '/map/view',
-      airPollutionReportsUrl: 'https://www.birmingham.gov.uk/asr',
+      airPollutionReportsUrl:
+        '/local-authority/birmingham/air-pollution-reports',
       displayBacklink: true,
       hrefq: '/search-location',
       getAssetPath: (asset) => `/public/${asset}`,
@@ -95,12 +96,95 @@ describe('local authority page template', () => {
   })
 
   test('lists air pollution reports under related information', () => {
-    const $ = render({ airPollutionReportsUrl: 'https://example.gov.uk/aq' })
+    const $ = render({ airPollutionReportsUrl: '/reports-page' })
 
     expect($('main h2').text()).toBe('Related information')
     const link = $('main a').filter(
       (_, el) => $(el).text() === 'Air pollution reports'
     )
-    expect(link.attr('href')).toBe('https://example.gov.uk/aq')
+    expect(link.attr('href')).toBe('/reports-page')
+  })
+})
+
+describe('air pollution reports page template', () => {
+  const council = {
+    ...localAuthority,
+    annualReportUrl: 'https://example.gov.uk/asr',
+    aqapUrl: 'https://example.gov.uk/aqap'
+  }
+  const renderReports = (context = {}) =>
+    load(
+      environment.render('local-authority/reports.njk', {
+        pageTitle: english.localAuthority.reports.pageTitle,
+        localAuthority: council,
+        content: english.localAuthority.reports,
+        displayBacklink: true,
+        backLinkText: 'Back to Birmingham City Council',
+        hrefq: '/local-authority/birmingham',
+        getAssetPath: (asset) => `/public/${asset}`,
+        ...context
+      })
+    )
+
+  test('is headed Air pollution reports, with the council in the introduction', () => {
+    const $ = renderReports()
+
+    expect($('h1').text()).toBe('Air pollution reports')
+    expect($('main p').first().text().trim()).toBe(
+      'Reports from Birmingham City Council about local air quality and the actions it is taking to improve it.'
+    )
+  })
+
+  test('Back returns to the council page and names it', () => {
+    const $ = renderReports()
+    const back = $('.govuk-back-link')
+
+    expect(back.text().trim()).toBe('Back to Birmingham City Council')
+    expect(back.attr('href')).toBe('/local-authority/birmingham')
+  })
+
+  test('links to the annual report and the AQAP', () => {
+    const $ = renderReports()
+    const links = $('main ul a')
+      .map((_, el) => [[$(el).text(), $(el).attr('href')]])
+      .get()
+
+    expect(links).toEqual([
+      ['Annual report', 'https://example.gov.uk/asr'],
+      ['Air Quality Action Plan (AQAP)', 'https://example.gov.uk/aqap']
+    ])
+  })
+
+  test('leaves out a link LAQM has no address for', () => {
+    const $ = renderReports({ localAuthority: { ...council, aqapUrl: null } })
+
+    expect(
+      $('main ul a')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['Annual report'])
+  })
+
+  test('points to the council website when there are no report links', () => {
+    const $ = renderReports({
+      localAuthority: { ...council, annualReportUrl: null, aqapUrl: null }
+    })
+
+    expect($('main ul')).toHaveLength(0)
+    expect($('main p a').attr('href')).toBe('https://www.birmingham.gov.uk/')
+  })
+
+  test('a page without backLinkText keeps the standard Back link', () => {
+    const $ = load(
+      environment.render('local-authority/index.njk', {
+        localAuthority,
+        content: english.localAuthority,
+        displayBacklink: true,
+        hrefq: '/search-location',
+        getAssetPath: (asset) => `/public/${asset}`
+      })
+    )
+
+    expect($('.govuk-back-link').text().trim()).toBe('Back')
   })
 })
