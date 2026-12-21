@@ -8,6 +8,7 @@ import { postJson } from '~/src/server/common/helpers/api-client.js'
 import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-station-pollutants.js'
 import { config } from '~/src/config/config.js'
 import {
+  SEARCH_LOCATION_URL,
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_TOWN_OR_POSTCODE,
   createSearchError,
@@ -30,8 +31,6 @@ import {
 const logger = createLogger()
 const OS_NAMES_LOG_KEYWORD = 'OSN_API_DEBUG'
 const SEARCH_CONTEXT_LOG_KEYWORD = 'SEARCH_CTX_DEBUG'
-
-const SEARCH_LOCATION_URL = '/search-location'
 
 // Anything outside this set makes the search query invalid.
 const DISALLOWED_SEARCH_CHARACTERS = /[^a-zA-Z0-9 \-_.',]/
@@ -113,6 +112,19 @@ function renderMultipleLocationsView(ctx, locations, stations) {
 function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
   const { request } = ctx
   const errorSection = errorText?.fields
+
+  if (config.get('featureFlags.localAuthorityJourney')) {
+    clearErrors(request)
+    request.yar.set('fullSearchQuery', '')
+    request.yar.set('osnameapiresult', '')
+    return renderLocalAuthoritySearchView(ctx.h, {
+      fullSearchQuery,
+      hrefq: '/',
+      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE,
+      error: createSearchError('fullSearchQuery', errorSection?.text)
+    })
+  }
+
   setErrorMessage(request, errorSection?.title, errorSection?.text)
 
   // Read the message setErrorMessage just stored, then clear it so it shows
@@ -122,15 +134,6 @@ function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
   clearErrors(request)
   request.yar.set('fullSearchQuery', '')
   request.yar.set('osnameapiresult', '')
-
-  if (config.get('featureFlags.localAuthorityJourney')) {
-    return renderLocalAuthoritySearchView(ctx.h, {
-      fullSearchQuery,
-      hrefq: '/',
-      searchType: SEARCH_TYPE_TOWN_OR_POSTCODE,
-      error: createSearchError('fullSearchQuery', errorMessage?.message?.text)
-    })
-  }
 
   return ctx.h.view('search-location/index', {
     pageTitle: english.searchLocation.pageTitle,

@@ -36,7 +36,6 @@ describe('multipleLocationsController with the local authority journey on', () =
   const h = { state: jest.fn(), view: jest.fn(), redirect: jest.fn() }
 
   beforeEach(() => {
-    jest.clearAllMocks()
     Object.keys(store).forEach((key) => delete store[key])
     config.get.mockImplementation(
       (key) => key === 'featureFlags.localAuthorityJourney'

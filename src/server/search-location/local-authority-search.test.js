@@ -166,7 +166,6 @@ describe('handleLocalAuthoritySearch', () => {
 
   beforeEach(() => {
     getLocalAuthorities.mockResolvedValue(laResult)
-    jest.clearAllMocks()
   })
 
   it('redirects to the chosen local authority page', async () => {
@@ -195,6 +194,12 @@ describe('handleLocalAuthoritySearch', () => {
 
     expectError(undefined, 'Enter a local authority')
     expect(h.redirect).not.toHaveBeenCalled()
+  })
+
+  it('loads the local authorities once when showing an error', async () => {
+    await search('Leed')
+
+    expect(getLocalAuthorities).toHaveBeenCalledTimes(1)
   })
 
   it('shows the page without an error when local authorities are unavailable', async () => {

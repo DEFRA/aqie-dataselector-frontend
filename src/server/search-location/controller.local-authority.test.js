@@ -6,7 +6,9 @@ jest.mock('~/src/config/config.js', () => ({
   config: { get: jest.fn() }
 }))
 jest.mock('~/src/server/search-location/local-authority-search.js', () => ({
-  SEARCH_TYPE_SESSION_KEY: 'searchType',
+  ...jest.requireActual(
+    '~/src/server/search-location/local-authority-search.js'
+  ),
   renderLocalAuthoritySearchView: jest.fn().mockResolvedValue('la-view')
 }))
 

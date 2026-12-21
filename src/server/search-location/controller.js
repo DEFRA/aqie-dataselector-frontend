@@ -1,6 +1,7 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import { config } from '~/src/config/config.js'
 import {
+  SEARCH_LOCATION_BACK_URL,
   SEARCH_TYPE_SESSION_KEY,
   renderLocalAuthoritySearchView
 } from '~/src/server/search-location/local-authority-search.js'
@@ -21,7 +22,7 @@ const searchLocationController = {
       request.yar.set(SEARCH_TYPE_SESSION_KEY, '')
       return renderLocalAuthoritySearchView(h, {
         fullSearchQuery,
-        hrefq: '/hubpage',
+        hrefq: SEARCH_LOCATION_BACK_URL,
         searchType
       })
     }
@@ -35,7 +36,7 @@ const searchLocationController = {
       button: english.searchLocation.button,
       displayBacklink: true,
       fullSearchQuery,
-      hrefq: '/hubpage'
+      hrefq: SEARCH_LOCATION_BACK_URL
     })
   }
 }

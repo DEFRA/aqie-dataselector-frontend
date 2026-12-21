@@ -65,13 +65,21 @@ function resolveSearchType(payload) {
 
 /**
  * Renders the search page with the town/postcode and local authority options,
- * used while featureFlags.localAuthorityJourney is on.
+ * used while featureFlags.localAuthorityJourney is on. Pass `laResult` when the
+ * list has already been loaded for this request.
  */
 async function renderLocalAuthoritySearchView(
   h,
-  { fullSearchQuery, hrefq, searchType, localAuthority, error }
+  {
+    fullSearchQuery,
+    hrefq,
+    searchType,
+    localAuthority,
+    error,
+    laResult: loadedLaResult
+  }
 ) {
-  const laResult = await getLocalAuthorities()
+  const laResult = loadedLaResult ?? (await getLocalAuthorities())
 
   return h.view('search-location/local-authority', {
     pageTitle: localAuthorityParams.heading,
@@ -118,6 +126,7 @@ async function handleLocalAuthoritySearch(request, h) {
       hrefq: SEARCH_LOCATION_BACK_URL,
       searchType: SEARCH_TYPE_LOCAL_AUTHORITY,
       localAuthority: name,
+      laResult,
       error
     })
 
@@ -154,6 +163,8 @@ async function handleLocalAuthoritySearch(request, h) {
 }
 
 export {
+  SEARCH_LOCATION_URL,
+  SEARCH_LOCATION_BACK_URL,
   SEARCH_TYPE_TOWN_OR_POSTCODE,
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_SESSION_KEY,
