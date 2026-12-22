@@ -8,6 +8,7 @@ import { postJson } from '~/src/server/common/helpers/api-client.js'
 import { buildPollutantMap } from '~/src/server/common/helpers/monitoring-station-pollutants.js'
 import { config } from '~/src/config/config.js'
 import {
+  SEARCH_LOCATION_BACK_URL,
   SEARCH_LOCATION_URL,
   SEARCH_TYPE_LOCAL_AUTHORITY,
   SEARCH_TYPE_TOWN_OR_POSTCODE,
@@ -119,7 +120,7 @@ function renderSearchErrorView(ctx, fullSearchQuery, errorText) {
     request.yar.set('osnameapiresult', '')
     return renderLocalAuthoritySearchView(ctx.h, {
       fullSearchQuery,
-      hrefq: '/',
+      hrefq: SEARCH_LOCATION_BACK_URL,
       searchType: SEARCH_TYPE_TOWN_OR_POSTCODE,
       error: createSearchError('fullSearchQuery', errorSection?.text)
     })

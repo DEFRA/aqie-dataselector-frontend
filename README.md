@@ -164,7 +164,16 @@ The map gets its data from these services. They are only used when the flag is o
 When `LOCAL_AUTHORITY_JOURNEY_ENABLED` is `true`, `/search-location` becomes "Search by town, postcode or local authority" (`search-location/local-authority.njk`), with two radio options:
 
 - **Town or postcode** reveals the existing town/postcode input, which posts to `/multiplelocations` as before. The search radius is fixed at 50 miles (a hidden `locationMiles` field).
-- **Local authority** reveals a local authority field. Submitting it redirects to the council's page (`/local-authority/<slug>`), or back to `/search-location` when the name is not a local authority or we hold no page for it. See "Local authority page".
+- **Local authority** reveals a local authority field. Submitting it redirects to the council's page (`/local-authority/<slug>`), or back to `/search-location` when we hold no page for the council. See "Local authority page".
+
+Submitting shows the page again with an error summary (`govukErrorSummary`) linking to the field, and an inline error against it, when:
+
+- no option was chosen: "Select if you want to search by town or postcode, or local authority"
+- the town or postcode is empty or invalid: the existing "Enter a town or postcode" messages
+- the local authority is empty: "Enter a local authority"
+- the local authority is not in the list: "Select a local authority from the list"
+
+Without JavaScript both fields are shown, so a user can fill one in without choosing its option. If only one field has a value, that field's option is used. If neither or both have a value, the user is asked to choose an option. Whatever was entered is kept. When the local authority list cannot be loaded, the page is shown again with the "not available" message and no error. The Back link goes to `/hubpage` in every case. The messages are in `localAuthorityParams` in `data/en/homecontent.js`, and the logic is in `search-location/local-authority-search.js`.
 
 The page also has a "Skip to map" link (when a maps URL is available, and only with JavaScript) and a link to <https://www.gov.uk/find-local-council>.
 

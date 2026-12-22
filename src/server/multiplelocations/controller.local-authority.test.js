@@ -95,7 +95,7 @@ describe('multipleLocationsController with the local authority journey on', () =
     expect(renderLocalAuthoritySearchView).toHaveBeenCalledWith(
       h,
       expect.objectContaining({
-        hrefq: '/',
+        hrefq: '/hubpage',
         searchType: 'town-or-postcode',
         error: expect.objectContaining({
           field: 'fullSearchQuery',
