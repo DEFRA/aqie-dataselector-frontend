@@ -2,6 +2,8 @@ const MIN_QUERY_LENGTH = 3
 const SOURCE_DELAY_MS = 1000
 const MENU_CLOSE_DELAY_MS = 50
 const ARIA_DESCRIBEDBY = 'aria-describedby'
+const SELECT_ERROR_CLASS = 'govuk-select--error'
+const INPUT_ERROR_CLASS = 'govuk-input--error'
 
 /**
  * Autocomplete behaviour shared by every local authority field: suggestions
@@ -40,6 +42,7 @@ function createSource(names, container) {
  * @param {string} [options.defaultValue]
  * @param {string} [options.describedBy] ids, such as an error message's, the
  *   input is described by as well as the autocomplete's own hint
+ * @param {string} [options.inputClasses] extra classes for the input
  * @param {() => void} [options.onInput]
  * @returns {boolean}
  */
@@ -51,6 +54,7 @@ function mountLocalAuthorityAutocomplete({
   ariaLabelledBy,
   defaultValue,
   describedBy,
+  inputClasses,
   onInput
 }) {
   if (typeof globalThis.accessibleAutocomplete !== 'function') {
@@ -65,6 +69,7 @@ function mountLocalAuthorityAutocomplete({
     minLength: MIN_QUERY_LENGTH,
     ariaLabelledBy,
     defaultValue,
+    inputClasses,
     autoselect: false,
     confirmOnBlur: false,
     onConfirm: (confirmed) => {
@@ -99,7 +104,8 @@ function mountLocalAuthorityAutocomplete({
  * Replaces a server-rendered local authority <select>, which is what users
  * without JavaScript get, with the autocomplete. The input keeps the select's
  * id and name, so the label, error summary link and form post are unchanged,
- * and keeps the select's error message and any name it was shown again with.
+ * and keeps the select's error message and styling, and any name it was shown
+ * again with.
  * @param {HTMLSelectElement} select
  * @returns {boolean}
  */
@@ -115,6 +121,9 @@ function enhanceLocalAuthoritySelect(select) {
   container.className = 'govuk-body'
   const { id, name, value } = select
   const describedBy = select.getAttribute(ARIA_DESCRIBEDBY) ?? undefined
+  const inputClasses = select.classList.contains(SELECT_ERROR_CLASS)
+    ? INPUT_ERROR_CLASS
+    : undefined
   select.replaceWith(container)
 
   return mountLocalAuthorityAutocomplete({
@@ -123,7 +132,8 @@ function enhanceLocalAuthoritySelect(select) {
     name,
     names,
     defaultValue: value || select.dataset.defaultValue,
-    describedBy
+    describedBy,
+    inputClasses
   })
 }
 

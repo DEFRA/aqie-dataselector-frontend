@@ -132,11 +132,14 @@ describe('local authority autocomplete', () => {
       expect(input.id).toBe('local-authority')
       expect(input.name).toBe('localAuthority')
       expect(accessibleAutocomplete).toHaveBeenCalledWith(
-        expect.objectContaining({ defaultValue: 'Leeds City Council' })
+        expect.objectContaining({
+          defaultValue: 'Leeds City Council',
+          inputClasses: undefined
+        })
       )
     })
 
-    test('keeps the error message and a name that is not in the list', () => {
+    test('keeps the error message, its styling and a name that is not in the list', () => {
       document.body.innerHTML = `
         <select id="local-authority" name="localAuthority"
           class="govuk-select govuk-select--error"
@@ -151,7 +154,10 @@ describe('local authority autocomplete', () => {
       enhanceLocalAuthoritySelect(document.querySelector('select'))
 
       expect(accessibleAutocomplete).toHaveBeenCalledWith(
-        expect.objectContaining({ defaultValue: 'Leed' })
+        expect.objectContaining({
+          defaultValue: 'Leed',
+          inputClasses: 'govuk-input--error'
+        })
       )
       expect(
         document.querySelector('input').getAttribute('aria-describedby')
