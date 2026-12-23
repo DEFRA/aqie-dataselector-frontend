@@ -7,8 +7,7 @@
 
 {% block content %}
 {# Without a choice, fall back to the town option when a query is being shown again #}
-{% set townChecked = searchType == 'town-or-postcode' or (not searchType and not error and fullSearchQuery.value) %}
-{% set fieldError = { text: error.text } if error else undefined %}
+{% set townChecked = searchType == searchTypes.townOrPostcode or (not searchType and not error and fullSearchQuery.value) %}
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds-from-desktop">
@@ -19,8 +18,6 @@
         errorList: [{ text: error.text, href: error.href }]
       }) }}
     {% endif %}
-
-    <h1 class="govuk-heading-l govuk-!-margin-bottom-4">{{ params.heading }}</h1>
 
     <form action="/multiplelocations" method="post" novalidate>
       <input type="hidden" name="locationMiles" value="50">
@@ -35,7 +32,7 @@
             text: params.townOrPostcodeLabel,
             classes: "govuk-visually-hidden"
           },
-          errorMessage: fieldError if error.field == 'fullSearchQuery'
+          errorMessage: fieldErrors.fullSearchQuery
         }) }}
       {% endset %}
 
@@ -63,7 +60,7 @@
               classes: "govuk-visually-hidden"
             },
             items: localAuthorityItems,
-            errorMessage: fieldError if error.field == 'localAuthority',
+            errorMessage: fieldErrors.localAuthority,
             attributes: {
               "data-module": "local-authority-autocomplete",
               "data-default-value": localAuthority or ""
@@ -74,25 +71,27 @@
 
       {{ govukRadios({
         name: "searchType",
-        errorMessage: fieldError if error.field == 'searchType',
+        errorMessage: fieldErrors.searchType,
         fieldset: {
           legend: {
-            text: params.legend,
-            classes: "govuk-hint"
+            text: params.heading,
+            isPageHeading: true,
+            classes: "govuk-fieldset__legend--l"
           }
         },
+        hint: { text: params.legend },
         items: [
           {
-            value: "town-or-postcode",
+            value: searchTypes.townOrPostcode,
             text: params.townOrPostcode,
             hint: { text: params.townOrPostcodeHint },
             checked: townChecked,
             conditional: { html: townHtml }
           },
           {
-            value: "local-authority",
+            value: searchTypes.localAuthority,
             text: params.localAuthority,
-            checked: searchType == 'local-authority',
+            checked: searchType == searchTypes.localAuthority,
             conditional: { html: localAuthorityHtml }
           }
         ]

@@ -173,7 +173,7 @@ Submitting shows the page again with an error summary (`govukErrorSummary`) link
 - the local authority is empty: "Enter a local authority"
 - the local authority is not in the list: "Select a local authority from the list"
 
-Without JavaScript both fields are shown, so a user can fill one in without choosing its option. If only one field has a value, that field's option is used. If neither or both have a value, the user is asked to choose an option. Whatever was entered is kept. When the local authority list cannot be loaded, the page is shown again with the "not available" message and no error. The Back link goes to `/hubpage` in every case. The messages are in `localAuthorityParams` in `data/en/homecontent.js`, and the logic is in `search-location/local-authority-search.js`.
+Without JavaScript both fields are shown, so a user can fill one in without choosing its option. If only one field has a value, that field's option is used. If neither or both have a value, the user is asked to choose an option. Whatever was entered is kept. When the local authority list cannot be loaded, the page is shown again with the "not available" message in the error summary, linked to the local authority option. The Back link goes to `/hubpage` in every case. The messages are in `localAuthorityParams` in `data/en/homecontent.js`, and the logic is in `search-location/local-authority-search.js`.
 
 The page also has a "Skip to map" link (when a maps URL is available, and only with JavaScript) and a link to <https://www.gov.uk/find-local-council>.
 

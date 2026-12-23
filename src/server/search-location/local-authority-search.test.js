@@ -58,8 +58,13 @@ describe('renderLocalAuthoritySearchView', () => {
       fullSearchQuery: { value: 'Leeds' },
       hrefq: '/hubpage',
       searchType: undefined,
+      searchTypes: {
+        townOrPostcode: 'town-or-postcode',
+        localAuthority: 'local-authority'
+      },
       localAuthority: undefined,
       error: undefined,
+      fieldErrors: {},
       localAuthorityNames: [
         'Birmingham City Council',
         'Leeds City Council',
@@ -202,7 +207,7 @@ describe('handleLocalAuthoritySearch', () => {
     expect(getLocalAuthorities).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the page without an error when local authorities are unavailable', async () => {
+  it('shows an error linked to the local authority option when local authorities are unavailable', async () => {
     getLocalAuthorities.mockResolvedValue({
       data: [],
       _meta: { unavailable: true }
@@ -215,7 +220,18 @@ describe('handleLocalAuthoritySearch', () => {
       expect.objectContaining({
         searchType: 'local-authority',
         laqmUnavailable: true,
-        error: undefined
+        error: {
+          field: 'localAuthorityUnavailable',
+          text: english.searchLocation.localAuthorityParams
+            .localAuthorityUnavailable,
+          href: '#searchType-2'
+        },
+        fieldErrors: {
+          localAuthorityUnavailable: {
+            text: english.searchLocation.localAuthorityParams
+              .localAuthorityUnavailable
+          }
+        }
       })
     )
   })

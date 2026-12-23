@@ -30,6 +30,10 @@ describe('search location template with the local authority journey on', () => {
         params,
         button: 'Continue',
         localAuthorityNames: ['Birmingham City Council', 'Leeds City Council'],
+        searchTypes: {
+          townOrPostcode: 'town-or-postcode',
+          localAuthority: 'local-authority'
+        },
         getAssetPath: (asset) => `/public/${asset}`,
         ...context
       })
@@ -38,8 +42,10 @@ describe('search location template with the local authority journey on', () => {
   test('shows the heading and the two options, neither selected', () => {
     const $ = render()
 
-    expect($('h1').text()).toBe('Search by town, postcode or local authority')
-    expect($('legend').text().trim()).toBe('Select one option')
+    expect($('legend h1').text().trim()).toBe(
+      'Search by town, postcode or local authority'
+    )
+    expect($('#searchType-hint').text().trim()).toBe('Select one option')
     expect(
       $('input[name="searchType"]')
         .map((_, el) => $(el).val())
@@ -117,7 +123,10 @@ describe('search location template with the local authority journey on', () => {
     expect($('input[value="town-or-postcode"]').attr('checked')).toBeUndefined()
   })
 
-  const errorFor = (field, text, href) => ({ error: { field, text, href } })
+  const errorFor = (field, text, href) => ({
+    error: { field, text, href },
+    fieldErrors: { [field]: { text } }
+  })
 
   test('shows the town or postcode error against the town option', () => {
     const $ = render({
@@ -163,6 +172,24 @@ describe('search location template with the local authority journey on', () => {
     expect($('#local-authority-error').text()).toContain(
       'Select a local authority from the list'
     )
+  })
+
+  test('links the unavailable error to the local authority option', () => {
+    const $ = render({
+      searchType: 'local-authority',
+      localAuthorityNames: [],
+      laqmUnavailable: true,
+      ...errorFor(
+        'localAuthorityUnavailable',
+        params.localAuthorityUnavailable,
+        '#searchType-2'
+      )
+    })
+
+    expect($('title').text().trim()).toMatch(/^Error- /)
+    expect($('.govuk-error-summary a').attr('href')).toBe('#searchType-2')
+    expect($('#searchType-2').val()).toBe('local-authority')
+    expect($('.govuk-error-message')).toHaveLength(0)
   })
 
   test('keeps a chosen local authority selected', () => {

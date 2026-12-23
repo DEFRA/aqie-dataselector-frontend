@@ -20,7 +20,9 @@ const SEARCH_TYPE_SESSION_KEY = 'searchType'
 const SEARCH_ERROR_TARGETS = {
   searchType: '#searchType',
   fullSearchQuery: '#search-input',
-  localAuthority: '#local-authority'
+  localAuthority: '#local-authority',
+  // govukRadios gives the second option the id searchType-2
+  localAuthorityUnavailable: '#searchType-2'
 }
 
 const { localAuthorityParams } = english.searchLocation
@@ -35,7 +37,9 @@ function createSearchError(field, text) {
   return { field, text, href: SEARCH_ERROR_TARGETS[field] }
 }
 
-const hasValue = (value) => typeof value === 'string' && value.trim() !== ''
+function hasValue(value) {
+  return typeof value === 'string' && value.trim() !== ''
+}
 
 /**
  * The search option the user chose. Without JavaScript both options' fields
@@ -92,8 +96,13 @@ async function renderLocalAuthoritySearchView(
     fullSearchQuery,
     hrefq,
     searchType,
+    searchTypes: {
+      townOrPostcode: SEARCH_TYPE_TOWN_OR_POSTCODE,
+      localAuthority: SEARCH_TYPE_LOCAL_AUTHORITY
+    },
     localAuthority,
     error,
+    fieldErrors: error ? { [error.field]: { text: error.text } } : {},
     localAuthorityNames: getLocalAuthorityNames(laResult),
     laqmUnavailable: Boolean(laResult?._meta?.unavailable),
     mapUrl: getMapUrlIfEnabled()
@@ -115,41 +124,35 @@ function renderSearchTypeError(request, h) {
 
 /**
  * Takes the user to the chosen local authority's page, or shows the search
- * page again with an error when none, or an unknown one, was chosen. When the
- * list could not be loaded the page shows that instead of an error.
+ * page again with an error when none, or an unknown one, was chosen, or the
+ * list could not be loaded.
  */
 async function handleLocalAuthoritySearch(request, h) {
   const name = request.payload?.localAuthority
   const laResult = await getLocalAuthorities()
-  const renderAgain = (error) =>
-    renderLocalAuthoritySearchView(h, {
+  function renderAgain(text, field = 'localAuthority') {
+    return renderLocalAuthoritySearchView(h, {
       hrefq: SEARCH_LOCATION_BACK_URL,
       searchType: SEARCH_TYPE_LOCAL_AUTHORITY,
       localAuthority: name,
       laResult,
-      error
+      error: createSearchError(field, text)
     })
+  }
 
   if (laResult?._meta?.unavailable) {
-    return renderAgain()
+    return renderAgain(
+      localAuthorityParams.localAuthorityUnavailable,
+      'localAuthorityUnavailable'
+    )
   }
   if (!hasValue(name)) {
-    return renderAgain(
-      createSearchError(
-        'localAuthority',
-        localAuthorityParams.errorEnterLocalAuthority
-      )
-    )
+    return renderAgain(localAuthorityParams.errorEnterLocalAuthority)
   }
 
   const localAuthority = findLocalAuthority(laResult, name)
   if (!localAuthority) {
-    return renderAgain(
-      createSearchError(
-        'localAuthority',
-        localAuthorityParams.errorSelectLocalAuthorityFromList
-      )
-    )
+    return renderAgain(localAuthorityParams.errorSelectLocalAuthorityFromList)
   }
 
   // A council in the LAQM list we hold no page for
