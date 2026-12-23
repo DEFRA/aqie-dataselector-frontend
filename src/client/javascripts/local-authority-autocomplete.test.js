@@ -132,8 +132,36 @@ describe('local authority autocomplete', () => {
       expect(input.id).toBe('local-authority')
       expect(input.name).toBe('localAuthority')
       expect(accessibleAutocomplete).toHaveBeenCalledWith(
-        expect.objectContaining({ defaultValue: 'Leeds City Council' })
+        expect.objectContaining({
+          defaultValue: 'Leeds City Council',
+          inputClasses: undefined
+        })
       )
+    })
+
+    test('keeps the error message, its styling and a name that is not in the list', () => {
+      document.body.innerHTML = `
+        <select id="local-authority" name="localAuthority"
+          class="govuk-select govuk-select--error"
+          aria-describedby="local-authority-error" data-default-value="Leed">
+          <option value="">Select a local authority</option>
+          <option value="Leeds City Council">Leeds City Council</option>
+        </select>`
+      accessibleAutocomplete.mockImplementation(({ element, id }) => {
+        element.innerHTML = `<input id="${id}" aria-describedby="${id}__assistiveHint">`
+      })
+
+      enhanceLocalAuthoritySelect(document.querySelector('select'))
+
+      expect(accessibleAutocomplete).toHaveBeenCalledWith(
+        expect.objectContaining({
+          defaultValue: 'Leed',
+          inputClasses: 'govuk-input--error'
+        })
+      )
+      expect(
+        document.querySelector('input').getAttribute('aria-describedby')
+      ).toBe('local-authority__assistiveHint local-authority-error')
     })
 
     test('leaves the select alone when the library is not loaded', () => {

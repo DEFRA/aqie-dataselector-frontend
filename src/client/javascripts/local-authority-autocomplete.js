@@ -1,6 +1,9 @@
 const MIN_QUERY_LENGTH = 3
 const SOURCE_DELAY_MS = 1000
 const MENU_CLOSE_DELAY_MS = 50
+const ARIA_DESCRIBEDBY = 'aria-describedby'
+const SELECT_ERROR_CLASS = 'govuk-select--error'
+const INPUT_ERROR_CLASS = 'govuk-input--error'
 
 /**
  * Autocomplete behaviour shared by every local authority field: suggestions
@@ -37,6 +40,9 @@ function createSource(names, container) {
  * @param {string[]} options.names
  * @param {string} [options.ariaLabelledBy]
  * @param {string} [options.defaultValue]
+ * @param {string} [options.describedBy] ids, such as an error message's, the
+ *   input is described by as well as the autocomplete's own hint
+ * @param {string} [options.inputClasses] extra classes for the input
  * @param {() => void} [options.onInput]
  * @returns {boolean}
  */
@@ -47,6 +53,8 @@ function mountLocalAuthorityAutocomplete({
   names,
   ariaLabelledBy,
   defaultValue,
+  describedBy,
+  inputClasses,
   onInput
 }) {
   if (typeof globalThis.accessibleAutocomplete !== 'function') {
@@ -61,6 +69,7 @@ function mountLocalAuthorityAutocomplete({
     minLength: MIN_QUERY_LENGTH,
     ariaLabelledBy,
     defaultValue,
+    inputClasses,
     autoselect: false,
     confirmOnBlur: false,
     onConfirm: (confirmed) => {
@@ -75,7 +84,13 @@ function mountLocalAuthorityAutocomplete({
     }
   })
 
-  container.querySelector(`#${id}`)?.addEventListener('input', () => {
+  const input = container.querySelector(`#${id}`)
+  if (input && describedBy) {
+    const ids = [input.getAttribute(ARIA_DESCRIBEDBY), describedBy]
+    input.setAttribute(ARIA_DESCRIBEDBY, ids.filter(Boolean).join(' '))
+  }
+
+  input?.addEventListener('input', () => {
     const menu = getMenu(container)
     if (menu) {
       menu.style.display = 'none'
@@ -88,7 +103,9 @@ function mountLocalAuthorityAutocomplete({
 /**
  * Replaces a server-rendered local authority <select>, which is what users
  * without JavaScript get, with the autocomplete. The input keeps the select's
- * id and name, so the label and form post are unchanged.
+ * id and name, so the label, error summary link and form post are unchanged,
+ * and keeps the select's error message and styling, and any name it was shown
+ * again with.
  * @param {HTMLSelectElement} select
  * @returns {boolean}
  */
@@ -103,6 +120,10 @@ function enhanceLocalAuthoritySelect(select) {
   const container = document.createElement('div')
   container.className = 'govuk-body'
   const { id, name, value } = select
+  const describedBy = select.getAttribute(ARIA_DESCRIBEDBY) ?? undefined
+  const inputClasses = select.classList.contains(SELECT_ERROR_CLASS)
+    ? INPUT_ERROR_CLASS
+    : undefined
   select.replaceWith(container)
 
   return mountLocalAuthorityAutocomplete({
@@ -110,7 +131,9 @@ function enhanceLocalAuthoritySelect(select) {
     id,
     name,
     names,
-    defaultValue: value
+    defaultValue: value || select.dataset.defaultValue,
+    describedBy,
+    inputClasses
   })
 }
 

@@ -1,6 +1,8 @@
 import { english } from '~/src/server/data/en/homecontent.js'
 import {
   renderLocalAuthoritySearchView,
+  renderSearchTypeError,
+  resolveSearchType,
   handleLocalAuthoritySearch
 } from '~/src/server/search-location/local-authority-search.js'
 import { getLocalAuthorities } from '~/src/server/common/helpers/laqm-api-client.js'
@@ -55,9 +57,14 @@ describe('renderLocalAuthoritySearchView', () => {
       displayBacklink: true,
       fullSearchQuery: { value: 'Leeds' },
       hrefq: '/hubpage',
-      errors: undefined,
-      errorMessage: undefined,
       searchType: undefined,
+      searchTypes: {
+        townOrPostcode: 'town-or-postcode',
+        localAuthority: 'local-authority'
+      },
+      localAuthority: undefined,
+      error: undefined,
+      fieldErrors: {},
       localAuthorityNames: [
         'Birmingham City Council',
         'Leeds City Council',
@@ -86,15 +93,84 @@ describe('renderLocalAuthoritySearchView', () => {
   })
 })
 
+describe('resolveSearchType', () => {
+  it.each([
+    ['the chosen option', { searchType: 'local-authority' }, 'local-authority'],
+    [
+      'the local authority option when only a local authority was chosen',
+      { fullSearchQuery: '', localAuthority: 'Leeds City Council' },
+      'local-authority'
+    ],
+    [
+      'the town option when only a town was entered',
+      { fullSearchQuery: 'Leeds', localAuthority: '' },
+      'town-or-postcode'
+    ],
+    [
+      'nothing when neither was filled in',
+      { fullSearchQuery: ' ', localAuthority: '' },
+      null
+    ],
+    [
+      'nothing when both were filled in',
+      { fullSearchQuery: 'Leeds', localAuthority: 'Leeds City Council' },
+      null
+    ],
+    ['nothing for an unknown option', { searchType: 'other' }, null],
+    ['nothing without a payload', undefined, null]
+  ])('returns %s', (_, payload, expected) => {
+    expect(resolveSearchType(payload)).toBe(expected)
+  })
+})
+
+describe('renderSearchTypeError', () => {
+  it('asks the user to choose an option, keeping what they entered', async () => {
+    getLocalAuthorities.mockResolvedValue(laResult)
+    const h = { view: jest.fn() }
+
+    await renderSearchTypeError(
+      {
+        payload: {
+          fullSearchQuery: 'Leeds',
+          localAuthority: 'Leeds City Council'
+        }
+      },
+      h
+    )
+
+    expect(h.view).toHaveBeenCalledWith(
+      'search-location/local-authority',
+      expect.objectContaining({
+        fullSearchQuery: { value: 'Leeds' },
+        localAuthority: 'Leeds City Council',
+        searchType: undefined,
+        error: {
+          field: 'searchType',
+          text: 'Select if you want to search by town or postcode, or local authority',
+          href: '#searchType'
+        }
+      })
+    )
+  })
+})
+
 describe('handleLocalAuthoritySearch', () => {
-  const h = { redirect: jest.fn() }
+  const h = { redirect: jest.fn(), view: jest.fn() }
   const yar = { set: jest.fn() }
   const search = (localAuthority) =>
     handleLocalAuthoritySearch({ payload: { localAuthority }, yar }, h)
+  const expectError = (localAuthority, text) =>
+    expect(h.view).toHaveBeenCalledWith(
+      'search-location/local-authority',
+      expect.objectContaining({
+        searchType: 'local-authority',
+        localAuthority,
+        error: { field: 'localAuthority', text, href: '#local-authority' }
+      })
+    )
 
   beforeEach(() => {
     getLocalAuthorities.mockResolvedValue(laResult)
-    yar.set.mockClear()
   })
 
   it('redirects to the chosen local authority page', async () => {
@@ -111,16 +187,52 @@ describe('handleLocalAuthoritySearch', () => {
     expect(h.redirect).toHaveBeenCalledWith('/search-location')
   })
 
-  it('sends the user back to the search page when the name is not a local authority', async () => {
+  it('asks the user to choose from the list when the name is not a local authority', async () => {
     await search('Leed')
 
-    expect(yar.set).toHaveBeenCalledWith('searchType', 'local-authority')
-    expect(h.redirect).toHaveBeenCalledWith('/search-location')
+    expectError('Leed', 'Select a local authority from the list')
+    expect(h.redirect).not.toHaveBeenCalled()
   })
 
-  it('sends the user back to the search page when nothing was submitted', async () => {
+  it('asks the user to enter a local authority when nothing was submitted', async () => {
     await handleLocalAuthoritySearch({ payload: undefined, yar }, h)
 
-    expect(h.redirect).toHaveBeenCalledWith('/search-location')
+    expectError(undefined, 'Enter a local authority')
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+
+  it('loads the local authorities once when showing an error', async () => {
+    await search('Leed')
+
+    expect(getLocalAuthorities).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an error linked to the local authority option when local authorities are unavailable', async () => {
+    getLocalAuthorities.mockResolvedValue({
+      data: [],
+      _meta: { unavailable: true }
+    })
+
+    await search('')
+
+    expect(h.view).toHaveBeenCalledWith(
+      'search-location/local-authority',
+      expect.objectContaining({
+        searchType: 'local-authority',
+        laqmUnavailable: true,
+        error: {
+          field: 'localAuthorityUnavailable',
+          text: english.searchLocation.localAuthorityParams
+            .localAuthorityUnavailable,
+          href: '#searchType-2'
+        },
+        fieldErrors: {
+          localAuthorityUnavailable: {
+            text: english.searchLocation.localAuthorityParams
+              .localAuthorityUnavailable
+          }
+        }
+      })
+    )
   })
 })
